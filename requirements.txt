@@ -1,0 +1,6 @@
+# Core stack for the data and ML modules. Later modules add their own pins.
+pandas>=2.2
+numpy>=1.26
+scikit-learn>=1.5
+openpyxl>=3.1
+pytest>=8.0
