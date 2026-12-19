@@ -4,7 +4,7 @@ An e-commerce analytics project built end to end: data cleaning, churn model,
 customer segmentation, revenue forecast, SQL Server star schema with Power BI,
 a prediction API, drift monitoring, and a multi-agent LangGraph assistant.
 
-**Status: early. Only the repo skeleton exists so far.** Each module is added as
+**Status: early. Done so far: repo skeleton and the data cleaning module.** Each module is added as
 its own reviewed pull request, and this README is updated only when a module
 actually works.
 
@@ -19,11 +19,14 @@ UCI Online Retail II. See [docs/data-contract.md](docs/data-contract.md).
 
 ```bash
 python scripts/download_data.py
+pip install -r requirements.txt
+python -m insightos.cleaning --input data/raw/online_retail_II.xlsx
+pytest
 ```
 
 ## Planned modules
 
-1. Data cleaning, features and churn labels
+1. Data cleaning (done), then features and churn labels
 2. ML engine: churn, segmentation, forecasting, SHAP, MLflow
 3. SQL Server star schema and Power BI model
 4. FastAPI service and Docker
