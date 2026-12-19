@@ -2,6 +2,57 @@
   "months_used": 24,
   "first_month": "2009-12-01",
   "last_month": "2011-11-01",
+  "rolling_origin": {
+    "origins": [
+      "2011-03-01",
+      "2011-04-01",
+      "2011-05-01",
+      "2011-06-01",
+      "2011-07-01",
+      "2011-08-01",
+      "2011-09-01"
+    ],
+    "horizon_months": 3,
+    "methods": {
+      "seasonal_naive": {
+        "mape_by_origin": [
+          16.29,
+          14.67,
+          8.87,
+          6.83,
+          10.13,
+          7.73,
+          5.93
+        ],
+        "mean_mape_pct": 10.06
+      },
+      "seasonal_naive_growth": {
+        "mape_by_origin": [
+          16.43,
+          15.1,
+          19.78,
+          11.67,
+          9.84,
+          6.09,
+          7.13
+        ],
+        "mean_mape_pct": 12.29
+      },
+      "arima_1_0_0": {
+        "mape_by_origin": [
+          14.83,
+          13.94,
+          8.17,
+          3.2,
+          12.47,
+          21.41,
+          37.3
+        ],
+        "mean_mape_pct": 15.9
+      }
+    }
+  },
+  "chosen_method": "seasonal_naive",
   "holdout_months": [
     "2011-09-01",
     "2011-10-01",
@@ -13,25 +64,34 @@
     1452115.98
   ],
   "holdout": {
-    "arima_1_0_0": {
-      "mae": 461701.0,
-      "mape_pct": 37.3
-    },
     "seasonal_naive": {
       "mae": 63399.88,
       "mape_pct": 5.93
+    },
+    "seasonal_naive_growth": {
+      "mae": 82927.78,
+      "mape_pct": 7.13
+    },
+    "arima_1_0_0": {
+      "mae": 461701.0,
+      "mape_pct": 37.3
     }
   },
   "holdout_forecast": {
-    "arima_1_0_0": [
-      730638.69,
-      733416.04,
-      734634.53
-    ],
     "seasonal_naive": [
       869277.16,
       1094563.63,
       1429751.84
+    ],
+    "seasonal_naive_growth": [
+      932749.5,
+      1174485.79,
+      1534148.57
+    ],
+    "arima_1_0_0": [
+      730638.69,
+      733416.04,
+      734634.53
     ]
   },
   "next_months": {
@@ -47,5 +107,5 @@
       507866.54
     ]
   },
-  "note": "Only about two years of monthly data. Treat the forecast as indicative, not as a planning number."
+  "note": "Only about two years of monthly data, so every origin's forecast leans on a single earlier year. Treat the forecast as indicative, not as a planning number."
 }

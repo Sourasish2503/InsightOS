@@ -1,55 +1,61 @@
 [
   {
-    "customer_id": 17484,
-    "churn_probability": 0.9444,
+    "customer_id": 17246,
+    "churn_probability": 0.9692,
+    "recency_days": 455.5,
+    "frequency": 2,
     "top_drivers": [
       {
         "feature": "recency_days",
-        "shap_value": 0.1605
-      },
-      {
-        "feature": "frequency",
-        "shap_value": -0.1024
+        "shap_value": 1.0887
       },
       {
         "feature": "monetary_total",
-        "shap_value": -0.0881
+        "shap_value": 0.6385
+      },
+      {
+        "feature": "tenure_days",
+        "shap_value": 0.3288
       }
     ]
   },
   {
-    "customer_id": 15423,
-    "churn_probability": 0.9369,
+    "customer_id": 17916,
+    "churn_probability": 0.969,
+    "recency_days": 537.5,
+    "frequency": 2,
     "top_drivers": [
       {
         "feature": "recency_days",
-        "shap_value": 0.1605
-      },
-      {
-        "feature": "frequency",
-        "shap_value": -0.1015
+        "shap_value": 1.3627
       },
       {
         "feature": "monetary_total",
-        "shap_value": -0.0863
+        "shap_value": 0.6131
+      },
+      {
+        "feature": "tenure_days",
+        "shap_value": 0.3245
       }
     ]
   },
   {
-    "customer_id": 12663,
-    "churn_probability": 0.9313,
+    "customer_id": 14751,
+    "churn_probability": 0.9628,
+    "recency_days": 593.4,
+    "frequency": 2,
     "top_drivers": [
       {
         "feature": "recency_days",
-        "shap_value": 0.1605
-      },
-      {
-        "feature": "frequency",
-        "shap_value": -0.1015
+        "shap_value": 1.5497
       },
       {
         "feature": "monetary_total",
-        "shap_value": -0.0863
+        "shap_value": 0.3862
+      },
+      {
+        "feature": "tenure_days",
+        "shap_value": 0.3183
       }
     ]
   }
