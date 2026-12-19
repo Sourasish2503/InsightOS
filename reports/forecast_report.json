@@ -1,0 +1,51 @@
+{
+  "months_used": 24,
+  "first_month": "2009-12-01",
+  "last_month": "2011-11-01",
+  "holdout_months": [
+    "2011-09-01",
+    "2011-10-01",
+    "2011-11-01"
+  ],
+  "holdout_actual": [
+    1028345.38,
+    1103330.92,
+    1452115.98
+  ],
+  "holdout": {
+    "arima_1_0_0": {
+      "mae": 461701.0,
+      "mape_pct": 37.3
+    },
+    "seasonal_naive": {
+      "mae": 63399.88,
+      "mape_pct": 5.93
+    }
+  },
+  "holdout_forecast": {
+    "arima_1_0_0": [
+      730638.69,
+      733416.04,
+      734634.53
+    ],
+    "seasonal_naive": [
+      869277.16,
+      1094563.63,
+      1429751.84
+    ]
+  },
+  "next_months": {
+    "method": "seasonal_naive",
+    "months": [
+      "2011-12-01",
+      "2012-01-01",
+      "2012-02-01"
+    ],
+    "forecast": [
+      775714.95,
+      670439.46,
+      507866.54
+    ]
+  },
+  "note": "Only about two years of monthly data. Treat the forecast as indicative, not as a planning number."
+}

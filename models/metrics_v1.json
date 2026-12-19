@@ -1,0 +1,87 @@
+{
+  "model_version": "v1",
+  "chosen_model": "random_forest",
+  "features": [
+    "recency_days",
+    "frequency",
+    "monetary_total",
+    "avg_order_value",
+    "tenure_days",
+    "avg_days_between_orders",
+    "orders_last_90d",
+    "revenue_last_90d",
+    "n_products",
+    "n_cancelled_invoices",
+    "is_uk"
+  ],
+  "threshold": 0.33,
+  "risk_bands": {
+    "medium_min": 0.165,
+    "high_min": 0.33
+  },
+  "snapshots": {
+    "train": [
+      "2010-09-15",
+      "2010-12-14",
+      "2011-03-14"
+    ],
+    "validation": "2011-06-12",
+    "test": "2011-09-10"
+  },
+  "rows": {
+    "train": 12252,
+    "validation": 4951,
+    "test": 5256
+  },
+  "churn_rate": {
+    "train": 0.6041,
+    "validation": 0.6772,
+    "test": 0.5649
+  },
+  "selection": {
+    "chosen": "random_forest",
+    "candidates": {
+      "logistic_regression": {
+        "validation": {
+          "threshold": 0.28,
+          "precision": 0.785,
+          "recall": 0.921,
+          "f1": 0.8475,
+          "roc_auc": 0.8125,
+          "pr_auc": 0.8851,
+          "predicted_churn_rate": 0.7946
+        },
+        "threshold": 0.28
+      },
+      "random_forest": {
+        "validation": {
+          "threshold": 0.33,
+          "precision": 0.7767,
+          "recall": 0.9484,
+          "f1": 0.854,
+          "roc_auc": 0.8151,
+          "pr_auc": 0.8882,
+          "predicted_churn_rate": 0.8269
+        },
+        "threshold": 0.33
+      }
+    }
+  },
+  "test": {
+    "threshold": 0.33,
+    "precision": 0.6601,
+    "recall": 0.9603,
+    "f1": 0.7824,
+    "roc_auc": 0.7961,
+    "pr_auc": 0.818,
+    "predicted_churn_rate": 0.8217
+  },
+  "baseline_test": {
+    "rule": "recency_days > 90",
+    "precision": 0.7095,
+    "recall": 0.8013,
+    "f1": 0.7526,
+    "roc_auc": 0.7622,
+    "predicted_churn_rate": 0.6379
+  }
+}

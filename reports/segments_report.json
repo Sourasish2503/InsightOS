@@ -1,0 +1,48 @@
+{
+  "k": 4,
+  "silhouette_by_k": {
+    "3": 0.358,
+    "4": 0.3381,
+    "5": 0.3441,
+    "6": 0.3405
+  },
+  "segments": [
+    {
+      "segment": "Champions",
+      "customers": 878,
+      "share_of_customers": 0.167,
+      "avg_recency_days": 46.8,
+      "avg_frequency": 19.72,
+      "avg_monetary_total": 10995.64,
+      "churn_rate_in_next_90_days": 0.1515
+    },
+    {
+      "segment": "Loyal",
+      "customers": 1615,
+      "share_of_customers": 0.3073,
+      "avg_recency_days": 142.6,
+      "avg_frequency": 5.11,
+      "avg_monetary_total": 1763.23,
+      "churn_rate_in_next_90_days": 0.4892
+    },
+    {
+      "segment": "Needs attention",
+      "customers": 1062,
+      "share_of_customers": 0.2021,
+      "avg_recency_days": 107.1,
+      "avg_frequency": 1.69,
+      "avg_monetary_total": 405.03,
+      "churn_rate_in_next_90_days": 0.6224
+    },
+    {
+      "segment": "Hibernating",
+      "customers": 1701,
+      "share_of_customers": 0.3236,
+      "avg_recency_days": 411.2,
+      "avg_frequency": 1.56,
+      "avg_monetary_total": 446.16,
+      "churn_rate_in_next_90_days": 0.8142
+    }
+  ],
+  "cutoff": "2011-09-10"
+}

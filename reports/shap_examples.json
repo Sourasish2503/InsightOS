@@ -1,0 +1,56 @@
+[
+  {
+    "customer_id": 17484,
+    "churn_probability": 0.9444,
+    "top_drivers": [
+      {
+        "feature": "recency_days",
+        "shap_value": 0.1605
+      },
+      {
+        "feature": "frequency",
+        "shap_value": -0.1024
+      },
+      {
+        "feature": "monetary_total",
+        "shap_value": -0.0881
+      }
+    ]
+  },
+  {
+    "customer_id": 15423,
+    "churn_probability": 0.9369,
+    "top_drivers": [
+      {
+        "feature": "recency_days",
+        "shap_value": 0.1605
+      },
+      {
+        "feature": "frequency",
+        "shap_value": -0.1015
+      },
+      {
+        "feature": "monetary_total",
+        "shap_value": -0.0863
+      }
+    ]
+  },
+  {
+    "customer_id": 12663,
+    "churn_probability": 0.9313,
+    "top_drivers": [
+      {
+        "feature": "recency_days",
+        "shap_value": 0.1605
+      },
+      {
+        "feature": "frequency",
+        "shap_value": -0.1015
+      },
+      {
+        "feature": "monetary_total",
+        "shap_value": -0.0863
+      }
+    ]
+  }
+]

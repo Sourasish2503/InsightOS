@@ -28,3 +28,7 @@ mlartifacts/
 .DS_Store
 Thumbs.db
 .vscode/
+
+# MLflow local tracking store
+mlflow.db
+mlruns/
