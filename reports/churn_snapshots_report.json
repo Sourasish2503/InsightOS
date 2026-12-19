@@ -1,0 +1,31 @@
+{
+  "horizon_days": 90,
+  "test_cutoff": "2011-09-10",
+  "snapshots": [
+    {
+      "cutoff": "2010-09-15",
+      "customers": 3374,
+      "churn_rate": 0.425
+    },
+    {
+      "cutoff": "2010-12-14",
+      "customers": 4295,
+      "churn_rate": 0.6983
+    },
+    {
+      "cutoff": "2011-03-14",
+      "customers": 4583,
+      "churn_rate": 0.6478
+    },
+    {
+      "cutoff": "2011-06-12",
+      "customers": 4951,
+      "churn_rate": 0.6772
+    },
+    {
+      "cutoff": "2011-09-10",
+      "customers": 5256,
+      "churn_rate": 0.5649
+    }
+  ]
+}
