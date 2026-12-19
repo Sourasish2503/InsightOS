@@ -54,50 +54,83 @@ def errors(actual: np.ndarray, pred: np.ndarray) -> dict:
     }
 
 
+def seasonal_naive(history: pd.Series, horizon: int) -> np.ndarray:
+    """Each future month equals the same month one year before it."""
+    if len(history) < 12:
+        raise ValueError("seasonal naive needs at least 12 months of history")
+    return np.array([history.iloc[len(history) - 12 + i] for i in range(horizon)])
+
+
+def seasonal_naive_growth(history: pd.Series, horizon: int) -> np.ndarray:
+    """Seasonal naive scaled by year-on-year growth of the last 3 months."""
+    if len(history) < 15:
+        raise ValueError("growth-adjusted seasonal naive needs at least 15 months")
+    growth = history.iloc[-3:].sum() / history.iloc[-15:-12].sum()
+    return seasonal_naive(history, horizon) * growth
+
+
+METHODS = {
+    "seasonal_naive": seasonal_naive,
+    "seasonal_naive_growth": seasonal_naive_growth,
+    "arima_1_0_0": arima_forecast,
+}
+
+
+def rolling_origin(series: pd.Series, horizon: int = HOLDOUT_MONTHS, first_origin: int = 15) -> dict:
+    """Forecast `horizon` months from every origin that has enough history.
+
+    A single holdout can be lucky. Here every method is scored from the same
+    set of start months, and the mean MAPE decides the method.
+    """
+    origins = list(range(first_origin, len(series) - horizon + 1))
+    out = {}
+    for name, fn in METHODS.items():
+        mapes = []
+        for o in origins:
+            history, actual = series.iloc[:o], series.iloc[o : o + horizon].to_numpy()
+            mapes.append(errors(actual, fn(history, horizon))["mape_pct"])
+        out[name] = {"mape_by_origin": mapes, "mean_mape_pct": round(float(np.mean(mapes)), 2)}
+    return {
+        "origins": [str(series.index[o].date()) for o in origins],
+        "horizon_months": horizon,
+        "methods": out,
+    }
+
+
 def run(sales: pd.DataFrame) -> dict:
     series = monthly_revenue(sales)
-    train, hold = series.iloc[:-HOLDOUT_MONTHS], series.iloc[-HOLDOUT_MONTHS:]
-    actual = hold.to_numpy()
-
-    # Seasonal naive: each held-out month equals the same month one year earlier.
-    # Those months are in the training part, so this needs at least 12 + HOLDOUT_MONTHS months.
     if len(series) < 12 + HOLDOUT_MONTHS:
         raise ValueError("need at least 15 full months for the seasonal baseline")
-    naive_pred = np.array(
-        [series.iloc[len(series) - HOLDOUT_MONTHS - 12 + i] for i in range(HOLDOUT_MONTHS)]
-    )
-    arima_pred = arima_forecast(train, HOLDOUT_MONTHS)
 
-    # Look-ahead uses whichever method had the lower holdout MAPE.
-    chosen = "seasonal_naive" if errors(actual, naive_pred)["mape_pct"] <= errors(actual, arima_pred)["mape_pct"] else "arima_1_0_0"
-    if chosen == "seasonal_naive":
-        future = np.array([series.iloc[len(series) - 12 + i] for i in range(FORECAST_MONTHS)])
-    else:
-        future = arima_forecast(series, FORECAST_MONTHS)
+    backtest = rolling_origin(series)
+    chosen = min(backtest["methods"], key=lambda n: backtest["methods"][n]["mean_mape_pct"])
+
+    # The most recent holdout, kept so the latest months can be checked by eye.
+    train, hold = series.iloc[:-HOLDOUT_MONTHS], series.iloc[-HOLDOUT_MONTHS:]
+    actual = hold.to_numpy()
+    holdout_pred = {n: fn(train, HOLDOUT_MONTHS) for n, fn in METHODS.items()}
+
+    future = METHODS[chosen](series, FORECAST_MONTHS)
     future_index = pd.date_range(series.index[-1] + pd.offsets.MonthBegin(1), periods=FORECAST_MONTHS, freq="MS")
 
     return {
         "months_used": int(len(series)),
         "first_month": str(series.index[0].date()),
         "last_month": str(series.index[-1].date()),
+        "rolling_origin": backtest,
+        "chosen_method": chosen,
         "holdout_months": [str(d.date()) for d in hold.index],
         "holdout_actual": [round(float(v), 2) for v in actual],
-        "holdout": {
-            "arima_1_0_0": errors(actual, arima_pred),
-            "seasonal_naive": errors(actual, naive_pred),
-        },
-        "holdout_forecast": {
-            "arima_1_0_0": [round(float(v), 2) for v in arima_pred],
-            "seasonal_naive": [round(float(v), 2) for v in naive_pred],
-        },
+        "holdout": {n: errors(actual, p) for n, p in holdout_pred.items()},
+        "holdout_forecast": {n: [round(float(v), 2) for v in p] for n, p in holdout_pred.items()},
         "next_months": {
             "method": chosen,
             "months": [str(d.date()) for d in future_index],
             "forecast": [round(float(v), 2) for v in future],
         },
         "note": (
-            "Only about two years of monthly data. Treat the forecast as indicative, "
-            "not as a planning number."
+            "Only about two years of monthly data, so every origin's forecast leans on a "
+            "single earlier year. Treat the forecast as indicative, not as a planning number."
         ),
     }
 

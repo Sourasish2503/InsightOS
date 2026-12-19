@@ -4,15 +4,23 @@ import pytest
 
 from insightos.features import FEATURE_COLUMNS
 from insightos.models.churn import (
-    best_threshold,
     evaluate,
     evaluate_baseline,
     make_model,
     risk_band,
+    select_model,
+    snapshot_list,
     split_by_time,
+    threshold_for_recall,
 )
-from insightos.models.explain import global_importance, top_drivers
-from insightos.models.forecast import HOLDOUT_MONTHS, monthly_revenue, run as forecast_run
+from insightos.models.explain import global_importance, top_drivers, transformed_inputs
+from insightos.models.forecast import (
+    HOLDOUT_MONTHS,
+    monthly_revenue,
+    rolling_origin,
+    run as forecast_run,
+)
+from insightos.models.transforms import LINEAR_DROP, linear_inputs
 from insightos.models.segments import K, name_segments, rfm_matrix
 
 
@@ -45,19 +53,62 @@ def test_split_by_time_needs_five_snapshots():
         split_by_time(fake_snapshots(n_cutoffs=4))
 
 
-def test_pipeline_handles_missing_values_without_error():
+@pytest.mark.parametrize("name", ["logistic_regression", "random_forest"])
+def test_pipeline_handles_missing_values_without_error(name):
     snaps = fake_snapshots()
-    model = make_model("logistic_regression").fit(snaps[FEATURE_COLUMNS], snaps["churned"])
+    model = make_model(name).fit(snaps[FEATURE_COLUMNS], snaps["churned"])
     proba = model.predict_proba(snaps[FEATURE_COLUMNS])[:, 1]
     assert np.all((proba >= 0) & (proba <= 1))
 
 
-def test_best_threshold_maximises_f1_on_validation():
-    y = np.array([0, 0, 0, 1, 1, 1])
-    proba = np.array([0.1, 0.2, 0.3, 0.6, 0.7, 0.8])
-    thr = best_threshold(y, proba)
-    assert 0.3 < thr <= 0.6
-    assert evaluate(y, proba, thr)["f1"] == 1.0
+def test_linear_inputs_drop_redundant_columns_and_log_counts():
+    snaps = fake_snapshots()
+    X = linear_inputs(snaps[FEATURE_COLUMNS])
+    assert not set(LINEAR_DROP) & set(X.columns)
+    assert np.allclose(X["frequency"], np.log1p(snaps["frequency"]))
+    assert X["recency_days"].equals(snaps["recency_days"])  # not log-transformed
+
+
+def test_pipeline_feature_names_match_linear_inputs():
+    snaps = fake_snapshots()
+    model = make_model("logistic_regression").fit(snaps[FEATURE_COLUMNS], snaps["churned"])
+    names = list(transformed_inputs(model, snaps).columns)
+    assert names == [c for c in FEATURE_COLUMNS if c not in LINEAR_DROP]
+
+
+def test_saved_pipeline_loads_in_a_fresh_process(tmp_path):
+    """Guards against pickling functions from __main__, which only that process can load."""
+    import subprocess
+    import sys
+
+    import joblib
+
+    snaps = fake_snapshots()
+    model = make_model("logistic_regression").fit(snaps[FEATURE_COLUMNS], snaps["churned"])
+    path = tmp_path / "m.joblib"
+    joblib.dump(model, path)
+    code = f"import joblib; m = joblib.load(r'{path}'); print(type(m).__name__)"
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+    assert out.returncode == 0, out.stderr
+    assert out.stdout.strip() == "Pipeline"
+
+
+def test_threshold_for_recall_is_highest_threshold_reaching_target():
+    y = np.array([0, 0, 1, 1, 1, 1])
+    proba = np.array([0.1, 0.5, 0.4, 0.6, 0.7, 0.9])
+    # Recall 0.75 needs three of the four churners: 0.9, 0.7, 0.6 -> threshold 0.6.
+    assert threshold_for_recall(y, proba, 0.75) == pytest.approx(0.6)
+    # Full recall needs the churner at 0.4.
+    assert threshold_for_recall(y, proba, 1.0) == pytest.approx(0.4)
+
+
+def test_model_selection_never_scores_the_test_snapshot():
+    snaps = fake_snapshots()
+    test_cutoff = str(pd.to_datetime(snaps["cutoff"]).max().date())
+    sel = select_model(snapshot_list(snaps))
+    scored = {f["scored_snapshot"] for c in sel["candidates"].values() for f in c["folds"]}
+    assert test_cutoff not in scored
+    assert sel["chosen"] in sel["candidates"]
 
 
 def test_evaluate_reports_precision_and_recall():
@@ -77,7 +128,7 @@ def test_baseline_flags_customers_without_recent_purchase():
     )
     m = evaluate_baseline(test)
     assert m["precision"] == 1.0 and m["recall"] == 1.0
-    assert m["predicted_churn_rate"] == 0.5
+    assert m["flagged_share"] == 0.5
 
 
 def test_risk_bands_follow_threshold():
@@ -113,15 +164,16 @@ def test_rfm_matrix_is_standardised():
 
 
 def test_top_drivers_sorted_by_size_of_effect():
-    row = np.array([0.01, -0.3, 0.2, 0.0, 0.05, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
-    drivers = top_drivers(row, top=2)
-    assert [d["feature"] for d in drivers] == ["frequency", "monetary_total"]
+    names = ["a", "b", "c", "d"]
+    drivers = top_drivers(np.array([0.01, -0.3, 0.2, 0.05]), names, top=2)
+    assert [d["feature"] for d in drivers] == ["b", "c"]
+    assert drivers[0]["shap_value"] == -0.3
 
 
 def test_global_importance_is_sorted_and_non_negative():
     rng = np.random.default_rng(1)
     values = rng.normal(size=(50, len(FEATURE_COLUMNS)))
-    imp = global_importance(values)
+    imp = global_importance(values, FEATURE_COLUMNS)
     assert (imp["mean_abs_shap"] >= 0).all()
     assert imp["mean_abs_shap"].is_monotonic_decreasing
 
@@ -149,3 +201,18 @@ def test_seasonal_baseline_repeats_the_year_before():
     series = monthly_revenue(sales)
     expected = series.iloc[-HOLDOUT_MONTHS - 12 : -12].round(2).tolist()
     assert report["holdout_forecast"]["seasonal_naive"] == expected
+
+
+def test_rolling_origin_scores_every_method_on_the_same_origins():
+    series = monthly_revenue(fake_sales(months=30))
+    bt = rolling_origin(series)
+    n = len(bt["origins"])
+    assert n == len(series) - HOLDOUT_MONTHS - 15 + 1
+    assert all(len(m["mape_by_origin"]) == n for m in bt["methods"].values())
+
+
+def test_forecast_picks_the_method_with_lowest_mean_error():
+    report = forecast_run(fake_sales(months=30))
+    methods = report["rolling_origin"]["methods"]
+    best = min(methods, key=lambda k: methods[k]["mean_mape_pct"])
+    assert report["chosen_method"] == best == report["next_months"]["method"]

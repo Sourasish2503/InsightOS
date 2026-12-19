@@ -1,6 +1,6 @@
 {
   "model_version": "v1",
-  "chosen_model": "random_forest",
+  "chosen_model": "logistic_regression",
   "features": [
     "recency_days",
     "frequency",
@@ -14,10 +14,11 @@
     "n_cancelled_invoices",
     "is_uk"
   ],
-  "threshold": 0.33,
+  "threshold": 0.6451,
+  "threshold_rule": "highest threshold with recall >= baseline recall on the validation snapshot",
   "risk_bands": {
-    "medium_min": 0.165,
-    "high_min": 0.33
+    "medium_min": 0.3226,
+    "high_min": 0.6451
   },
   "snapshots": {
     "train": [
@@ -29,52 +30,83 @@
     "test": "2011-09-10"
   },
   "rows": {
-    "train": 12252,
-    "validation": 4951,
+    "train_final": 17203,
     "test": 5256
   },
   "churn_rate": {
-    "train": 0.6041,
-    "validation": 0.6772,
-    "test": 0.5649
+    "2010-09-15": 0.425,
+    "2010-12-14": 0.6983,
+    "2011-03-14": 0.6478,
+    "2011-06-12": 0.6772,
+    "2011-09-10": 0.5649
   },
   "selection": {
-    "chosen": "random_forest",
+    "chosen": "logistic_regression",
     "candidates": {
       "logistic_regression": {
-        "validation": {
-          "threshold": 0.28,
-          "precision": 0.785,
-          "recall": 0.921,
-          "f1": 0.8475,
-          "roc_auc": 0.8125,
-          "pr_auc": 0.8851,
-          "predicted_churn_rate": 0.7946
-        },
-        "threshold": 0.28
+        "folds": [
+          {
+            "scored_snapshot": "2011-03-14",
+            "roc_auc": 0.7811,
+            "pr_auc": 0.8473
+          },
+          {
+            "scored_snapshot": "2011-06-12",
+            "roc_auc": 0.8168,
+            "pr_auc": 0.8897
+          }
+        ],
+        "mean_pr_auc": 0.8685,
+        "mean_roc_auc": 0.799
       },
       "random_forest": {
-        "validation": {
-          "threshold": 0.33,
-          "precision": 0.7767,
-          "recall": 0.9484,
-          "f1": 0.854,
-          "roc_auc": 0.8151,
-          "pr_auc": 0.8882,
-          "predicted_churn_rate": 0.8269
-        },
-        "threshold": 0.33
+        "folds": [
+          {
+            "scored_snapshot": "2011-03-14",
+            "roc_auc": 0.763,
+            "pr_auc": 0.829
+          },
+          {
+            "scored_snapshot": "2011-06-12",
+            "roc_auc": 0.8154,
+            "pr_auc": 0.8881
+          }
+        ],
+        "mean_pr_auc": 0.8585,
+        "mean_roc_auc": 0.7892
       }
     }
   },
+  "validation": {
+    "model": {
+      "threshold": 0.6451,
+      "precision": 0.8516,
+      "recall": 0.7375,
+      "f1": 0.7905,
+      "roc_auc": 0.8168,
+      "pr_auc": 0.8897,
+      "brier": 0.1562,
+      "flagged_share": 0.5865
+    },
+    "baseline": {
+      "rule": "recency_days > 90",
+      "precision": 0.8329,
+      "recall": 0.7375,
+      "f1": 0.7823,
+      "roc_auc": 0.7757,
+      "pr_auc": 0.8716,
+      "flagged_share": 0.5997
+    }
+  },
   "test": {
-    "threshold": 0.33,
-    "precision": 0.6601,
-    "recall": 0.9603,
-    "f1": 0.7824,
-    "roc_auc": 0.7961,
-    "pr_auc": 0.818,
-    "predicted_churn_rate": 0.8217
+    "threshold": 0.6451,
+    "precision": 0.7363,
+    "recall": 0.8097,
+    "f1": 0.7713,
+    "roc_auc": 0.7953,
+    "pr_auc": 0.8158,
+    "brier": 0.1927,
+    "flagged_share": 0.6212
   },
   "baseline_test": {
     "rule": "recency_days > 90",
@@ -82,6 +114,53 @@
     "recall": 0.8013,
     "f1": 0.7526,
     "roc_auc": 0.7622,
-    "predicted_churn_rate": 0.6379
+    "pr_auc": 0.7988,
+    "flagged_share": 0.6379
+  },
+  "test_at_baseline_recall": {
+    "threshold": 0.6513,
+    "precision": 0.7392,
+    "recall": 0.802,
+    "f1": 0.7693,
+    "roc_auc": 0.7953,
+    "pr_auc": 0.8158,
+    "brier": 0.1927,
+    "flagged_share": 0.6128
+  },
+  "backtest_all_folds": {
+    "logistic_regression": [
+      {
+        "scored_snapshot": "2011-03-14",
+        "roc_auc": 0.7811,
+        "pr_auc": 0.8473
+      },
+      {
+        "scored_snapshot": "2011-06-12",
+        "roc_auc": 0.8168,
+        "pr_auc": 0.8897
+      },
+      {
+        "scored_snapshot": "2011-09-10",
+        "roc_auc": 0.7953,
+        "pr_auc": 0.8158
+      }
+    ],
+    "random_forest": [
+      {
+        "scored_snapshot": "2011-03-14",
+        "roc_auc": 0.763,
+        "pr_auc": 0.829
+      },
+      {
+        "scored_snapshot": "2011-06-12",
+        "roc_auc": 0.8154,
+        "pr_auc": 0.8881
+      },
+      {
+        "scored_snapshot": "2011-09-10",
+        "roc_auc": 0.7969,
+        "pr_auc": 0.8186
+      }
+    ]
   }
 }

@@ -1,0 +1,10 @@
+feature,coefficient,odds_ratio_per_sd
+frequency,-0.5274,0.5901
+recency_days,0.3998,1.4915
+monetary_total,-0.2832,0.7533
+orders_last_90d,-0.161,0.8513
+avg_days_between_orders,0.1407,1.1511
+tenure_days,0.1302,1.139
+n_cancelled_invoices,-0.0685,0.9338
+n_products,-0.0347,0.9659
+is_uk,0.034,1.0346
