@@ -46,7 +46,11 @@ Notes:
 - Pick a cutoff date.
 - Features use only transactions **before** the cutoff.
 - A customer is churned if they make **no purchase in the 90 days after** the cutoff.
-- Train and test are split by customer, and any imputation or scaling is fitted on train only. This avoids leakage.
+- Customers are included only if they bought before the cutoff, and sales without a Customer ID are ignored.
+- Five snapshots are built, 90 days apart. The latest (cutoff 2011-09-10) is the held-out test set, and the four earlier ones are for training. This is a split by time, so training never sees the test period. Imputation and scaling are fitted on training data only.
+- `avg_days_between_orders` is empty for one-order customers. It is imputed later, on training data only.
+
+Measured churn rate per snapshot: 42.5%, 69.8%, 64.8%, 67.7% and 56.5% (latest). It moves with the season: the latest window covers the pre-Christmas peak and the 2010-12-14 window covers the post-Christmas lull. Because the rate is high and changes between periods, the model report must also show a simple baseline (for example, "churned if no purchase in 90 days") so the model's gain is honest.
 
 ## Not in this dataset
 
