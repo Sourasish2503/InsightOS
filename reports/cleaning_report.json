@@ -1,0 +1,13 @@
+{
+  "rows_in": 1067371,
+  "exact_duplicates_removed": 34335,
+  "cancellation_rows": 19104,
+  "non_product_rows": 4511,
+  "bad_quantity_or_price_rows": 5987,
+  "sales_rows": 1003434,
+  "sales_rows_without_customer_id": 226838,
+  "sales_customers": 5852,
+  "sales_invoices": 39516,
+  "first_sale": "2009-12-01 07:45:00",
+  "last_sale": "2011-12-09 12:50:00"
+}
