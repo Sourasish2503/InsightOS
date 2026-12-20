@@ -81,7 +81,7 @@ stg (text, reloaded each run)  ->  core (star schema)  ->  rpt (views)  ->  Powe
 ## Open issue for Module 1
 
 Cleaning keeps sales and their cancellations as separate rows, so a reversed order still
-counts in the churn features. Customer 12346 is a "Champion" only because of a £77,184 order
+counts in the churn features. Customer 12346 is a "Champion" mainly because of a £77,184 order
 cancelled 16 minutes later. Removing exactly reversed pairs before building features would
 change Module 1 and 2 results, so it is left as a separate decision.
 
