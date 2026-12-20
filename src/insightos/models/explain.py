@@ -33,17 +33,7 @@ import shap  # noqa: E402
 from sklearn.linear_model import LogisticRegression  # noqa: E402
 
 from insightos.features import FEATURE_COLUMNS  # noqa: E402
-
-PRETTY = {"missingindicator_avg_days_between_orders": "one_order_customer"}
-
-
-def transformed_inputs(pipeline, X: pd.DataFrame) -> pd.DataFrame:
-    """Run every pipeline step except the estimator; keep the pipeline's feature names."""
-    pre = pipeline[:-1]
-    Xt = pre.transform(X[FEATURE_COLUMNS])
-    names = [PRETTY.get(n, n) for n in pre.get_feature_names_out()]
-    return pd.DataFrame(np.asarray(Xt, dtype=float), columns=names)
-
+from insightos.models.transforms import PRETTY, transformed_inputs  # noqa: E402,F401
 
 def shap_values(pipeline, X: pd.DataFrame, background: pd.DataFrame) -> tuple[np.ndarray, pd.DataFrame]:
     """SHAP values for the churn class, plus the transformed rows they explain."""
@@ -60,6 +50,28 @@ def shap_values(pipeline, X: pd.DataFrame, background: pd.DataFrame) -> tuple[np
     if values.ndim == 3:  # (rows, features, classes): keep the churn class
         values = values[:, :, 1]
     return values, Xt
+
+
+BACKGROUND_ROWS = 2000
+
+
+def background_sample(snaps: pd.DataFrame) -> pd.DataFrame:
+    """Background for SHAP: a fixed sample of the rows the final model was trained on
+    (every snapshot before the test one)."""
+    cut = pd.to_datetime(snaps["cutoff"])
+    train = snaps[cut < cut.max()]
+    return train.sample(n=min(BACKGROUND_ROWS, len(train)), random_state=0)
+
+
+def background_means(pipeline, background: pd.DataFrame) -> dict:
+    """Mean of each transformed input over the background.
+
+    For a linear model with independent inputs, the SHAP value of input i is
+    coef_i * (x_i - mean_i), so these means are all the API needs to explain a
+    prediction exactly, without shipping SHAP or the training data.
+    """
+    bg = transformed_inputs(pipeline, background)
+    return {"features": list(bg.columns), "means": [float(v) for v in bg.mean()], "rows": len(bg)}
 
 
 def global_importance(values: np.ndarray, names: list[str]) -> pd.DataFrame:
@@ -89,19 +101,22 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--snapshots", default="data/processed/churn_snapshots.parquet")
     ap.add_argument("--reports", default="reports")
     ap.add_argument("--examples", type=int, default=3)
+    ap.add_argument("--background-out", default="models/explain_background_v1.json")
     args = ap.parse_args(argv)
 
     pipeline = joblib.load(args.model)
     snaps = pd.read_parquet(args.snapshots)
     cut = pd.to_datetime(snaps["cutoff"])
     test = snaps[cut == cut.max()].reset_index(drop=True)
-    # Background for the linear explainer: the data the final model was trained on.
-    background = snaps[cut < cut.max()].sample(n=2000, random_state=0)
+    background = background_sample(snaps)
 
     values, Xt = shap_values(pipeline, test, background)
     names = list(Xt.columns)
     reports = Path(args.reports)
     reports.mkdir(parents=True, exist_ok=True)
+
+    if isinstance(pipeline[-1], LogisticRegression):
+        Path(args.background_out).write_text(json.dumps(background_means(pipeline, background), indent=2) + "\n")
 
     imp = global_importance(values, names)
     imp.to_csv(reports / "shap_importance.csv", index=False)
