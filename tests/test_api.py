@@ -224,6 +224,16 @@ def test_model_saved_by_another_sklearn_version_is_refused(tmp_path, monkeypatch
         ChurnService(tmp_path)
 
 
+def test_background_from_another_model_is_refused(tmp_path):
+    save_artefacts(tmp_path)
+    f = tmp_path / "explain_background_v1.json"
+    bg = json.loads(f.read_text())
+    bg["model_intercept"] += 0.01  # as if the model was retrained and explain not rerun
+    f.write_text(json.dumps(bg))
+    with pytest.raises(ModelLoadError, match="different model"):
+        ChurnService(tmp_path)
+
+
 # ---- real artefacts (skipped when the data and model are not built) --------
 
 REAL_SNAPSHOTS = Path("data/processed/churn_snapshots.parquet")

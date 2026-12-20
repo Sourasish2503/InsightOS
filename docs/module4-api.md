@@ -89,7 +89,10 @@ between orders raise the risk; the high spend lowers it a little.
    something is wrong**: files missing, files that disagree with each other,
    or a different scikit-learn version from the one that saved the model. A
    pickled model loaded under another version can give wrong numbers without
-   any error, so this is a hard stop, not a warning. A container that cannot
+   any error, so this is a hard stop, not a warning.
+   The same goes for the SHAP averages file: it records the model's intercept,
+   and the API refuses to start if you retrained the model without rerunning
+   `python -m insightos.models.explain`. A container that cannot
    start fails its health check, which is easier to notice than wrong answers.
 
 4. **`/explain` computes SHAP without the SHAP library.** For a logistic
@@ -116,14 +119,15 @@ between orders raise the risk; the high spend lowers it a little.
    Why 3.13 and not 3.11 like the devcontainer: numpy 2.5 (used to train the
    model here) has no Python 3.11 build.
 
-## Tests (24 new, 60 in total)
+## Tests (25 new, 61 in total)
 
 - `/health`, `/predict` (equals `pipeline.predict_proba`), batch limits
   (0 and 1,001 customers rejected).
 - 13 kinds of bad input, each must return 422.
 - `/explain`: contributions add up, sorted by size, match the SHAP library,
   and the probability equals `/predict`'s.
-- Startup refuses missing files and a model saved by another scikit-learn.
+- Startup refuses missing files, a model saved by another scikit-learn, and a
+  SHAP averages file made for a different model.
 - Real data (runs when the data and model are built): every snapshot row
   passes validation, derived inputs match, and the API reproduces
   `data/processed/churn_predictions.parquet` for all 5,256 test customers.

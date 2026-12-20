@@ -71,7 +71,14 @@ def background_means(pipeline, background: pd.DataFrame) -> dict:
     prediction exactly, without shipping SHAP or the training data.
     """
     bg = transformed_inputs(pipeline, background)
-    return {"features": list(bg.columns), "means": [float(v) for v in bg.mean()], "rows": len(bg)}
+    return {
+        "features": list(bg.columns),
+        "means": [float(v) for v in bg.mean()],
+        "rows": len(bg),
+        # Fingerprint of the model these means belong to: the API refuses to
+        # explain with means saved for a different (retrained) model.
+        "model_intercept": float(pipeline[-1].intercept_[0]),
+    }
 
 
 def global_importance(values: np.ndarray, names: list[str]) -> pd.DataFrame:

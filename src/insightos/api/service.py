@@ -72,8 +72,14 @@ class ChurnService:
         self.can_explain = isinstance(est, LogisticRegression)
         bg = json.loads(paths["background"].read_text())
         names = list(self.pipeline[:-1].get_feature_names_out())
-        if self.can_explain and len(bg["features"]) != len(names):
-            raise ModelLoadError("background file does not match the model's inputs")
+        if self.can_explain:
+            if len(bg["features"]) != len(names):
+                raise ModelLoadError("background file does not match the model's inputs")
+            if abs(bg.get("model_intercept", float("nan")) - float(est.intercept_[0])) > 1e-9:
+                raise ModelLoadError(
+                    "background file was made for a different model; "
+                    "rerun `python -m insightos.models.explain`"
+                )
         self.feature_names = bg["features"]
         self.bg_means = np.asarray(bg["means"], dtype=float)
 
