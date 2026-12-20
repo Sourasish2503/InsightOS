@@ -82,10 +82,10 @@ def test_control_totals_count_products_after_normalising():
     assert totals["sales_customers"] == "1"
 
 
-def test_files_are_utf16_with_crlf_for_bulk_insert(tmp_path):
+def test_files_are_utf16_with_lf_for_bulk_insert(tmp_path):
     path = tmp_path / "sales.csv"
     write_csv(_prepare_lines(sample_lines()), path)
     raw = path.read_bytes()
     assert raw[:2] == b"\xff\xfe"  # utf-16 little-endian byte-order mark
     text = raw.decode("utf-16")
-    assert "\r\n" in text and text.count("\n") == text.count("\r\n")
+    assert "\n" in text and "\r" not in text  # matches rowterminator = '0x0a'

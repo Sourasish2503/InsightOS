@@ -21,10 +21,14 @@ begin
     -- 1) stop before touching anything if staging holds values that do not convert
     declare @bad_rows int, @msg nvarchar(400);
 
+    -- a carriage return or line feed inside a value means the file's line
+    -- endings were read wrongly: the text would load, but every name would differ
     with all_lines as (
-        select quantity, price, invoice_date, customer_id, country from stg.sales_lines
+        select quantity, price, invoice_date, customer_id, country, stock_code, invoice
+        from stg.sales_lines
         union all
-        select quantity, price, invoice_date, customer_id, country from stg.cancellation_lines
+        select quantity, price, invoice_date, customer_id, country, stock_code, invoice
+        from stg.cancellation_lines
     )
     select @bad_rows = count(*)
     from all_lines
@@ -32,7 +36,11 @@ begin
        or try_convert(decimal(12, 4), price) is null
        or try_convert(datetime2(0), invoice_date, 120) is null
        or (customer_id is not null and try_convert(int, customer_id) is null)
-       or country is null;
+       or country is null
+       or stock_code is null
+       or invoice is null
+       or concat(country, stock_code, invoice) like N'%' + nchar(13) + N'%'
+       or concat(country, stock_code, invoice) like N'%' + nchar(10) + N'%';
 
     if @bad_rows > 0
     begin
@@ -248,7 +256,8 @@ begin
        or try_convert(date, cutoff, 23) is null
        or try_convert(decimal(6, 4), churn_probability) is null
        or try_convert(bit, predicted_churn) is null
-       or try_convert(bit, churned) is null;
+       or try_convert(bit, churned) is null
+       or risk_band not in (N'Low', N'Medium', N'High');
 
     if @bad_rows > 0
     begin
