@@ -45,7 +45,7 @@ docker exec "${CONTAINER}" test -x "${SQLCMD}" 2>/dev/null || SQLCMD="/opt/mssql
 
 sql() {  # run a query, fail on any error
   docker exec -w /repo/sql "${CONTAINER}" "${SQLCMD}" -S localhost -U sa -P "${SA_PASSWORD}" \
-    -C -b -W -s "|" "$@"
+    -C -b -I -W -s "|" "$@"
 }
 
 echo "== waiting for sql server"
