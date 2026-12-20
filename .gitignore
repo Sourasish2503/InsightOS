@@ -32,3 +32,6 @@ Thumbs.db
 # MLflow local tracking store
 mlflow.db
 mlruns/
+
+# CSV export for SQL Server (python -m insightos.export_sql)
+data/export/

@@ -1,0 +1,73 @@
+name: SQL Server build and checks
+
+# Rebuilds the data from the UCI source, then loads it into a real
+# SQL Server 2022 container and runs every data-quality check.
+on:
+  push:
+    paths:
+      - "sql/**"
+      - "src/**"
+      - "scripts/sql_server_check.sh"
+      - ".github/workflows/sql-server.yml"
+  pull_request:
+    paths:
+      - "sql/**"
+      - "src/**"
+      - "scripts/sql_server_check.sh"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sql-server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install the packages the data steps need
+        run: |
+          pip install pandas numpy pyarrow scikit-learn joblib openpyxl pytest statsmodels shap matplotlib
+          pip install -e . --no-deps
+
+      - name: Cache the raw dataset
+        uses: actions/cache@v4
+        with:
+          path: data/raw
+          key: online-retail-ii-v1
+
+      - name: Download UCI Online Retail II
+        run: python scripts/download_data.py
+
+      - name: Clean, build features, train, segment, export
+        run: |
+          RAW=$(ls data/raw/*.xlsx | head -1)
+          python -m insightos.cleaning --input "$RAW"
+          python -m insightos.features
+          python -m insightos.models.churn --no-mlflow
+          python -m insightos.models.segments
+          python -m insightos.export_sql
+
+      - name: Python tests
+        run: python -m pytest -q
+
+      - name: Load into SQL Server 2022 and run checks (twice)
+        run: bash scripts/sql_server_check.sh
+
+      - name: Write results to the job summary
+        if: always()
+        run: |
+          {
+            echo "## SQL Server checks"
+            for f in dq_results reconciliation risk_bands segments countries; do
+              if [ -f "reports/sql_check/$f.txt" ]; then
+                echo "### $f"; echo '```'; cat "reports/sql_check/$f.txt"; echo '```'
+              fi
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
