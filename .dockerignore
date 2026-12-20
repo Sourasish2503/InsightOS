@@ -1,0 +1,21 @@
+# Keep the build context small and free of data and secrets.
+.git
+.github
+.devcontainer
+.env
+*.env
+.env.*
+data
+mlruns
+mlflow.db
+reports
+sql
+scripts
+docs
+tests
+examples
+**/__pycache__
+**/*.egg-info
+.pytest_cache
+.venv
+venv
