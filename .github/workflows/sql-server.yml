@@ -33,7 +33,7 @@ jobs:
 
       - name: Install the packages the data steps need
         run: |
-          pip install pandas numpy pyarrow scikit-learn joblib openpyxl pytest statsmodels shap matplotlib
+          pip install pandas numpy pyarrow scikit-learn joblib openpyxl pytest statsmodels shap matplotlib fastapi httpx
           pip install -e . --no-deps
 
       - name: Cache the raw dataset
@@ -51,6 +51,7 @@ jobs:
           python -m insightos.cleaning --input "$RAW"
           python -m insightos.features
           python -m insightos.models.churn --no-mlflow
+          python -m insightos.models.explain
           python -m insightos.models.segments
           python -m insightos.export_sql
 

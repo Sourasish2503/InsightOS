@@ -1,0 +1,92 @@
+name: API build and smoke test
+
+# Trains the model with the API's pinned versions, runs the tests, builds the
+# Docker image, starts it and checks its answers against the model in Python.
+on:
+  push:
+    paths:
+      - "src/**"
+      - "tests/**"
+      - "examples/**"
+      - "Dockerfile"
+      - ".dockerignore"
+      - "requirements-api.txt"
+      - "scripts/api_smoke_test.py"
+      - ".github/workflows/api.yml"
+  pull_request:
+    paths:
+      - "src/**"
+      - "Dockerfile"
+      - "requirements-api.txt"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"  # same as the Docker image
+          cache: pip
+
+      - name: Install the API pins first, then the training-only packages
+        run: |
+          pip install -r requirements-api.txt
+          pip install pyarrow openpyxl statsmodels shap matplotlib pytest httpx
+          pip install -e . --no-deps
+          python -c "import sklearn; print('scikit-learn', sklearn.__version__)"
+
+      - name: Cache the raw dataset
+        uses: actions/cache@v4
+        with:
+          path: data/raw
+          key: online-retail-ii-v1
+
+      - name: Download UCI Online Retail II
+        run: python scripts/download_data.py
+
+      - name: Clean, build features, train, explain
+        run: |
+          RAW=$(ls data/raw/*.xlsx | head -1)
+          python -m insightos.cleaning --input "$RAW"
+          python -m insightos.features
+          python -m insightos.models.churn --no-mlflow
+          python -m insightos.models.explain
+
+      - name: Python tests
+        run: python -m pytest -q
+
+      - name: Build the Docker image
+        run: docker build -t insightos-api .
+
+      - name: Start the container and smoke test it
+        run: |
+          docker run -d --name api -p 8000:8000 insightos-api
+          python scripts/api_smoke_test.py --url http://127.0.0.1:8000 | tee smoke.txt
+          # Docker's own HEALTHCHECK (from the Dockerfile) must also report healthy.
+          for i in $(seq 1 30); do
+            s=$(docker inspect --format '{{.State.Health.Status}}' api)
+            [ "$s" = "healthy" ] && break
+            sleep 3
+          done
+          echo "docker health status: $s" | tee -a smoke.txt
+          [ "$s" = "healthy" ]
+
+      - name: Container logs
+        if: always()
+        run: docker logs api || true
+
+      - name: Write results to the job summary
+        if: always()
+        run: |
+          {
+            echo "## API smoke test"
+            echo '```'; cat smoke.txt 2>/dev/null; echo '```'
+            echo "Image size: $(docker image inspect insightos-api --format '{{.Size}}' 2>/dev/null | numfmt --to=iec || echo n/a)"
+          } >> "$GITHUB_STEP_SUMMARY"
