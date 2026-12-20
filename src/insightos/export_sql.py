@@ -13,8 +13,11 @@ Control totals use exact decimal arithmetic (not floats), so SQL Server's
 decimal sums must match them to the penny. This is the Python half of the
 Python vs SQL vs Power BI reconciliation.
 
-Every CSV is UTF-8, comma-separated, double-quoted where needed, with a header
-row and `\\n` line endings. Missing values are written as empty fields.
+Every CSV is UTF-16 (with a byte-order mark), comma-separated, double-quoted
+where needed, with a header row and Windows line endings. UTF-16 is what
+BULK INSERT reads as `datafiletype = 'widechar'` on both Windows and Linux
+SQL Server; the UTF-8 option (`codepage = '65001'`) is Windows-only.
+Missing values are written as empty fields.
 
 CLI:
     python -m insightos.export_sql
@@ -30,6 +33,7 @@ from pathlib import Path
 import pandas as pd
 
 DATE_FORMAT = "%Y-%m-%d %H:%M:%S"
+CSV_ENCODING = "utf-16"  # read by sql server as datafiletype = 'widechar'
 
 SALES_COLUMNS = [
     "invoice",
@@ -115,8 +119,8 @@ def write_csv(df: pd.DataFrame, path: Path) -> None:
     df.to_csv(
         path,
         index=False,  # no unnamed index column on reload
-        encoding="utf-8",
-        lineterminator="\n",
+        encoding=CSV_ENCODING,
+        lineterminator="\r\n",
         quoting=csv.QUOTE_MINIMAL,
         na_rep="",
     )

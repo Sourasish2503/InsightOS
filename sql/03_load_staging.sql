@@ -3,37 +3,40 @@
 -- $(DataDir) must be a folder the sql server service can read, ending
 -- with a slash, e.g. C:\InsightOS\data\export\ or /data/
 -- format = 'csv' handles quoted descriptions such as: RECORD FRAME 7" SINGLE
--- codepage 65001 = utf-8 (78 descriptions have non-ascii characters)
+-- datafiletype = 'widechar': the files are utf-16, which keeps the 78
+-- descriptions with non-ascii characters intact on windows and linux alike
+-- (codepage = '65001' would only work on windows).
+-- the default row terminator (\n) means crlf, which is what python writes.
 -- =====================================================================
 truncate table stg.sales_lines;
 bulk insert stg.sales_lines
 from '$(DataDir)sales.csv'
-with (format = 'CSV', firstrow = 2, fieldquote = '"', fieldterminator = ',',
-      rowterminator = '0x0a', codepage = '65001', tablock);
+with (format = 'CSV', datafiletype = 'widechar', firstrow = 2,
+      fieldquote = '"', fieldterminator = ',', tablock);
 
 truncate table stg.cancellation_lines;
 bulk insert stg.cancellation_lines
 from '$(DataDir)cancellations.csv'
-with (format = 'CSV', firstrow = 2, fieldquote = '"', fieldterminator = ',',
-      rowterminator = '0x0a', codepage = '65001', tablock);
+with (format = 'CSV', datafiletype = 'widechar', firstrow = 2,
+      fieldquote = '"', fieldterminator = ',', tablock);
 
 truncate table stg.churn_predictions;
 bulk insert stg.churn_predictions
 from '$(DataDir)churn_predictions.csv'
-with (format = 'CSV', firstrow = 2, fieldquote = '"', fieldterminator = ',',
-      rowterminator = '0x0a', codepage = '65001', tablock);
+with (format = 'CSV', datafiletype = 'widechar', firstrow = 2,
+      fieldquote = '"', fieldterminator = ',', tablock);
 
 truncate table stg.segments;
 bulk insert stg.segments
 from '$(DataDir)segments.csv'
-with (format = 'CSV', firstrow = 2, fieldquote = '"', fieldterminator = ',',
-      rowterminator = '0x0a', codepage = '65001', tablock);
+with (format = 'CSV', datafiletype = 'widechar', firstrow = 2,
+      fieldquote = '"', fieldterminator = ',', tablock);
 
 truncate table stg.control_totals;
 bulk insert stg.control_totals
 from '$(DataDir)control_totals.csv'
-with (format = 'CSV', firstrow = 2, fieldquote = '"', fieldterminator = ',',
-      rowterminator = '0x0a', codepage = '65001', tablock);
+with (format = 'CSV', datafiletype = 'widechar', firstrow = 2,
+      fieldquote = '"', fieldterminator = ',', tablock);
 go
 
 -- quick look at what arrived
