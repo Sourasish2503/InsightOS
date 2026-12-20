@@ -19,32 +19,51 @@ with monthly as (
         sum(f.revenue)                  as revenue,
         sum(cast(f.quantity as bigint)) as units,
         count(distinct f.invoice)       as orders,
-        count(distinct case when f.customer_id <> -1 then f.customer_id end) as customers,
-        max(f.invoice_datetime)         as last_sale_at
+        count(distinct case when f.customer_id <> -1 then f.customer_id end) as customers
     from core.fact_sales as f
     join core.dim_date as d on d.date_key = f.date_key
     group by d.month_start, d.year_month, d.[year], d.[month]
+),
+cancelled as (
+    select d.month_start, sum(c.cancelled_value) as cancelled_value
+    from core.fact_cancellations as c
+    join core.dim_date as d on d.date_key = c.date_key
+    group by d.month_start
+),
+with_flags as (
+    select
+        m.*,
+        isnull(c.cancelled_value, 0) as cancelled_value,
+        -- a month is complete when the data runs past its last day
+        -- (the data stops on 9 dec 2011, so december 2011 is partial)
+        case when eomonth(m.month_start) <= (select max(cast(invoice_datetime as date)) from core.fact_sales)
+             then 1 else 0 end as complete,
+        lag(m.revenue, 1)  over (order by m.month_start) as prev_month,
+        lag(m.revenue, 12) over (order by m.month_start) as same_month_ly
+    from monthly as m
+    left join cancelled as c on c.month_start = m.month_start
 )
 select
     month_start,
     year_month,
     [year],
     [month],
-    revenue,
+    revenue,                                  -- gross: every sale as invoiced
+    cancelled_value,                          -- value of cancelled lines in the month
+    revenue - cancelled_value as net_revenue,
     units,
     orders,
     customers,
     cast(revenue / nullif(orders, 0) as decimal(18, 2)) as avg_order_value,
-    lag(revenue, 1)  over (order by month_start) as revenue_prev_month,
-    lag(revenue, 12) over (order by month_start) as revenue_same_month_last_year,
-    cast(100.0 * (revenue - lag(revenue, 1) over (order by month_start))
-         / nullif(lag(revenue, 1) over (order by month_start), 0) as decimal(9, 2)) as mom_growth_pct,
-    cast(100.0 * (revenue - lag(revenue, 12) over (order by month_start))
-         / nullif(lag(revenue, 12) over (order by month_start), 0) as decimal(9, 2)) as yoy_growth_pct,
-    -- a month is complete when the data runs past its last day
-    cast(case when eomonth(month_start) <= (select max(cast(invoice_datetime as date)) from core.fact_sales)
-              then 1 else 0 end as bit) as is_complete_month
-from monthly;
+    prev_month    as revenue_prev_month,
+    same_month_ly as revenue_same_month_last_year,
+    -- growth is left blank for a partial month: 9 days against a full month is not growth
+    case when complete = 1 then
+        cast(100.0 * (revenue - prev_month) / nullif(prev_month, 0) as decimal(9, 2)) end as mom_growth_pct,
+    case when complete = 1 then
+        cast(100.0 * (revenue - same_month_ly) / nullif(same_month_ly, 0) as decimal(9, 2)) end as yoy_growth_pct,
+    cast(complete as bit) as is_complete_month
+from with_flags;
 go
 
 -- ---------------------------------------------------------------------
@@ -75,7 +94,9 @@ from by_country;
 go
 
 -- ---------------------------------------------------------------------
--- 6.3) sales by product, ranked by revenue
+-- 6.3) sales by product, ranked by gross and by net revenue
+-- (one order of 80,995 paper craft birdies was cancelled 12 minutes later:
+-- it ranks 4th on gross revenue but not on net)
 -- ---------------------------------------------------------------------
 create or alter view rpt.vw_product_sales
 as
@@ -91,18 +112,27 @@ with by_product as (
     from core.fact_sales as f
     join core.dim_product as p on p.product_key = f.product_key
     group by p.product_key, p.stock_code, p.description
+),
+cancelled as (
+    select product_key, sum(cancelled_value) as cancelled_value
+    from core.fact_cancellations
+    group by product_key
 )
 select
-    product_key,
-    stock_code,
-    description,
-    revenue,
-    units,
-    orders,
-    customers,
-    rank() over (order by revenue desc) as revenue_rank,
-    rank() over (order by units desc)   as units_rank
-from by_product;
+    b.product_key,
+    b.stock_code,
+    b.description,
+    b.revenue,
+    isnull(c.cancelled_value, 0)             as cancelled_value,
+    b.revenue - isnull(c.cancelled_value, 0) as net_revenue,
+    b.units,
+    b.orders,
+    b.customers,
+    rank() over (order by b.revenue desc) as revenue_rank,
+    rank() over (order by b.revenue - isnull(c.cancelled_value, 0) desc) as net_revenue_rank,
+    rank() over (order by b.units desc)   as units_rank
+from by_product as b
+left join cancelled as c on c.product_key = b.product_key;
 go
 
 -- ---------------------------------------------------------------------

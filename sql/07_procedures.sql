@@ -436,6 +436,20 @@ begin
         having count(*) > 1
     ) as collisions;
 
+    -- sales lines that a later cancellation reverses exactly (same customer,
+    -- product and quantity). they stay in gross revenue; net revenue removes them.
+    insert into @results
+    select N'sales lines reversed by a later cancellation (value)', N'warning', N'0',
+           concat(count(*), N' lines, ', cast(isnull(sum(f.revenue), 0) as decimal(18, 2))),
+           case when count(*) = 0 then 1 else 0 end
+    from core.fact_sales as f
+    where f.customer_id <> -1
+      and exists (select 1 from core.fact_cancellations as c
+                  where c.customer_id = f.customer_id
+                    and c.product_key = f.product_key
+                    and c.quantity = -f.quantity
+                    and c.invoice_datetime >= f.invoice_datetime);
+
     insert into @results
     select N'share of sales lines without a customer id (%)', N'warning', N'informational',
            cast(cast(100.0 * sum(case when customer_id = -1 then 1 else 0 end) / count(*)

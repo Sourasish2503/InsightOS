@@ -134,10 +134,16 @@ SWITCH (
 )
 ```
 
-## Cancellations [5 Cancellations]
+## Cancellations and net revenue [5 Cancellations]
+
+`Revenue` is gross: every sale as invoiced. Some orders were cancelled soon after; the
+largest, 80,995 paper craft birdies (£168,470), was cancelled 12 minutes later. Use
+`Net Revenue` when the question is what the business kept.
 
 ```dax
 Cancelled Value = SUM ( Cancellations[cancelled_value] )
+
+Net Revenue = [Revenue] - [Cancelled Value]
 
 Cancelled Lines = COUNTROWS ( Cancellations )
 

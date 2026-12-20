@@ -65,7 +65,7 @@ jobs:
         run: |
           {
             echo "## SQL Server checks"
-            for f in dq_results reconciliation risk_bands segments countries; do
+            for f in dq_results reconciliation risk_bands segments countries products monthly; do
               if [ -f "reports/sql_check/$f.txt" ]; then
                 echo "### $f"; echo '```'; cat "reports/sql_check/$f.txt"; echo '```'
               fi
