@@ -33,7 +33,7 @@ jobs:
 
       - name: Install the packages the data steps need
         run: |
-          pip install pandas numpy pyarrow scikit-learn joblib openpyxl pytest statsmodels shap matplotlib
+          pip install pandas numpy pyarrow scikit-learn joblib openpyxl pytest statsmodels shap matplotlib fastapi httpx
           pip install -e . --no-deps
 
       - name: Cache the raw dataset
