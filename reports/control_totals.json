@@ -1,0 +1,15 @@
+{
+  "sales_rows": "1003434",
+  "sales_revenue": "19645617.807",
+  "sales_quantity": "11188141",
+  "sales_invoices": "39516",
+  "sales_customers": "5852",
+  "sales_rows_without_customer": "226838",
+  "sales_products": "4902",
+  "sales_countries": "43",
+  "cancellation_rows": "19104",
+  "prediction_rows": "5256",
+  "prediction_high_risk": "3265",
+  "prediction_actual_churned": "2969",
+  "segment_rows": "5256"
+}
