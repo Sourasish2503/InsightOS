@@ -39,8 +39,10 @@ begin
        or country is null
        or stock_code is null
        or invoice is null
-       or concat(country, stock_code, invoice) like N'%' + nchar(13) + N'%'
-       or concat(country, stock_code, invoice) like N'%' + nchar(10) + N'%';
+       -- checked column by column: stock_code has its own case-sensitive collation
+       or charindex(nchar(13), country) > 0 or charindex(nchar(10), country) > 0
+       or charindex(nchar(13), stock_code) > 0 or charindex(nchar(10), stock_code) > 0
+       or charindex(nchar(13), invoice) > 0 or charindex(nchar(10), invoice) > 0;
 
     if @bad_rows > 0
     begin
