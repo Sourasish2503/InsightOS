@@ -4,7 +4,8 @@ How to build the InsightOS report in Power BI Desktop on top of the SQL Server
 database from `sql/run_all.sql`. The measures are in [measures.md](measures.md).
 
 The `.pbix` file is built by hand in Power BI Desktop. Nothing here has been
-run in Power BI yet. The SQL side is tested on SQL Server 2022 in GitHub Actions.
+run in Power BI yet. The SQL side is tested on SQL Server 2022 in GitHub Actions
+(`.github/workflows/sql-server.yml`): every row count and total below comes from that run.
 
 ## 1. Load the database first
 
@@ -24,8 +25,8 @@ Select these objects and rename them in Power Query:
 | `core.fact_sales` | Sales | 1,003,434 | One row per sales line |
 | `core.fact_cancellations` | Cancellations | 19,104 | Cancelled lines |
 | `core.dim_date` | Date | 1,461 | Calendar, 2009 to 2012 |
-| `core.dim_customer` | Customer | see CI output | Customers, plus -1 = unknown |
-| `core.dim_product` | Product | see CI output | Products |
+| `core.dim_customer` | Customer | 5,929 | 5,928 customers (5,852 with sales, the rest with only cancellations), plus -1 = unknown |
+| `core.dim_product` | Product | 4,927 | Products sold or cancelled (4,902 with sales) |
 | `core.dim_country` | Country | 43 | Countries |
 | `rpt.vw_customer_risk` | Customer Risk | 5,256 | Latest churn score, segment and history per customer |
 | `rpt.vw_reconciliation` | SQL Control Totals | 13 | SQL's totals, for the data check page |
@@ -75,6 +76,10 @@ Delete any relationship Power BI creates on its own that is not in this table.
 | Products and countries | Table: Product description, Revenue, Product Revenue Rank (top 20 by rank). Card: Top 10 Products Share %. Map or bar: Revenue by Country with Country Revenue Rank. |
 | Customer risk | Cards: Scored Customers, High Risk Customers, Actual Churn Rate. Bar: Scored Customers by risk band. Matrix: segment by risk band, values Scored Customers and Avg Churn Probability, conditional colour from Risk Colour. Table: top 50 customers by churn probability. |
 | Data check | Table: one row per check from section 6, with Python, SQL and Power BI values and Check Status. |
+
+**Gross or net.** `Revenue` is gross: every sale as invoiced. 9,229 sales lines (£731,340) were
+later reversed by an exact cancellation, and cancellations total £1.46M. Use `Net Revenue` when
+the question is what the business kept; label which one each visual shows.
 
 Keep `Customer[customer_id] = -1` (unknown) in mind: it carries 22.6% of sales lines, so
 `Revenue` includes it but `Customers` does not count it.
