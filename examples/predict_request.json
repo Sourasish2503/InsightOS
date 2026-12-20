@@ -1,0 +1,40 @@
+{
+  "customers": [
+    {
+      "customer_id": 12349,
+      "recency_days": 316.6507,
+      "frequency": 2,
+      "monetary_total": 2221.14,
+      "tenure_days": 498.4444,
+      "orders_last_90d": 0,
+      "revenue_last_90d": 0.0,
+      "n_products": 89,
+      "n_cancelled_invoices": 1,
+      "is_uk": false
+    },
+    {
+      "customer_id": 12346,
+      "recency_days": 234.5826,
+      "frequency": 3,
+      "monetary_total": 77352.96,
+      "tenure_days": 556.4528,
+      "orders_last_90d": 0,
+      "revenue_last_90d": 0.0,
+      "n_products": 25,
+      "n_cancelled_invoices": 5,
+      "is_uk": true
+    },
+    {
+      "customer_id": 12395,
+      "recency_days": 21.3625,
+      "frequency": 11,
+      "monetary_total": 3233.11,
+      "tenure_days": 511.5722,
+      "orders_last_90d": 2,
+      "revenue_last_90d": 284.85,
+      "n_products": 121,
+      "n_cancelled_invoices": 2,
+      "is_uk": false
+    }
+  ]
+}

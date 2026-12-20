@@ -1,0 +1,12 @@
+{
+  "customer_id": 12349,
+  "recency_days": 316.6507,
+  "frequency": 2,
+  "monetary_total": 2221.14,
+  "tenure_days": 498.4444,
+  "orders_last_90d": 0,
+  "revenue_last_90d": 0.0,
+  "n_products": 89,
+  "n_cancelled_invoices": 1,
+  "is_uk": false
+}
