@@ -6,39 +6,39 @@
 -- datafiletype = 'widechar': the files are utf-16, which keeps the 78
 -- descriptions with non-ascii characters intact on windows and linux alike
 -- (codepage = '65001' would only work on windows).
--- rows end with lf only; rowterminator = '0x0a' says so explicitly, because the
--- default ('\n') can mean crlf, which would leave a stray carriage return on
--- the last column of every row.
+-- rows end with crlf, and rowterminator = '\r\n' says so explicitly: the
+-- default ('\n') means crlf on windows but lf on linux, where it left a stray
+-- carriage return on the last column of every row.
 -- =====================================================================
 truncate table stg.sales_lines;
 bulk insert stg.sales_lines
 from '$(DataDir)sales.csv'
 with (format = 'CSV', datafiletype = 'widechar', firstrow = 2,
-      fieldquote = '"', fieldterminator = ',', rowterminator = '0x0a', tablock);
+      fieldquote = '"', fieldterminator = ',', rowterminator = '\r\n', tablock);
 
 truncate table stg.cancellation_lines;
 bulk insert stg.cancellation_lines
 from '$(DataDir)cancellations.csv'
 with (format = 'CSV', datafiletype = 'widechar', firstrow = 2,
-      fieldquote = '"', fieldterminator = ',', rowterminator = '0x0a', tablock);
+      fieldquote = '"', fieldterminator = ',', rowterminator = '\r\n', tablock);
 
 truncate table stg.churn_predictions;
 bulk insert stg.churn_predictions
 from '$(DataDir)churn_predictions.csv'
 with (format = 'CSV', datafiletype = 'widechar', firstrow = 2,
-      fieldquote = '"', fieldterminator = ',', rowterminator = '0x0a', tablock);
+      fieldquote = '"', fieldterminator = ',', rowterminator = '\r\n', tablock);
 
 truncate table stg.segments;
 bulk insert stg.segments
 from '$(DataDir)segments.csv'
 with (format = 'CSV', datafiletype = 'widechar', firstrow = 2,
-      fieldquote = '"', fieldterminator = ',', rowterminator = '0x0a', tablock);
+      fieldquote = '"', fieldterminator = ',', rowterminator = '\r\n', tablock);
 
 truncate table stg.control_totals;
 bulk insert stg.control_totals
 from '$(DataDir)control_totals.csv'
 with (format = 'CSV', datafiletype = 'widechar', firstrow = 2,
-      fieldquote = '"', fieldterminator = ',', rowterminator = '0x0a', tablock);
+      fieldquote = '"', fieldterminator = ',', rowterminator = '\r\n', tablock);
 go
 
 -- quick look at what arrived

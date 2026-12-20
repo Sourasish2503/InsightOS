@@ -14,7 +14,7 @@ decimal sums must match them to the penny. This is the Python half of the
 Python vs SQL vs Power BI reconciliation.
 
 Every CSV is UTF-16 (with a byte-order mark), comma-separated, double-quoted
-where needed, with a header row and LF (\\n) line endings. UTF-16 is what
+where needed, with a header row and CRLF (Windows) line endings. UTF-16 is what
 BULK INSERT reads as `datafiletype = 'widechar'` on both Windows and Linux
 SQL Server; the UTF-8 option (`codepage = '65001'`) is Windows-only.
 Missing values are written as empty fields.
@@ -120,7 +120,7 @@ def write_csv(df: pd.DataFrame, path: Path) -> None:
         path,
         index=False,  # no unnamed index column on reload
         encoding=CSV_ENCODING,
-        lineterminator="\n",
+        lineterminator="\r\n",
         quoting=csv.QUOTE_MINIMAL,
         na_rep="",
     )
