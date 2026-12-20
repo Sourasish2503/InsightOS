@@ -68,7 +68,9 @@ run_all() {  # $1 = label
   tail -30 "${log}"
 }
 
+# ordered by name: a union all without order by can come back in any order
 COUNTS_SQL="set nocount on;
+select t, n from (
 select 'dim_date' as t, count(*) as n from core.dim_date
 union all select 'dim_country', count(*) from core.dim_country
 union all select 'dim_product', count(*) from core.dim_product
@@ -77,7 +79,9 @@ union all select 'fact_sales', count(*) from core.fact_sales
 union all select 'fact_cancellations', count(*) from core.fact_cancellations
 union all select 'churn_predictions', count(*) from ml.churn_predictions
 union all select 'customer_segments', count(*) from ml.customer_segments
-union all select 'revenue_x10000', cast(sum(revenue) * 10000 as bigint) from core.fact_sales;"
+union all select 'revenue_x10000', cast(sum(revenue) * 10000 as bigint) from core.fact_sales
+) as counts
+order by t;"
 
 run_all first
 sql -d "${DB}" -Q "${COUNTS_SQL}" > "${OUT_DIR}/counts_first.txt"
