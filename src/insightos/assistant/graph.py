@@ -18,6 +18,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
 
 from insightos.assistant.db import ACTION_TYPES
+from insightos.assistant.numbers import unsupported_numbers
 from insightos.assistant.retrieval import ContextStore
 
 SPECIALISTS = ("sql_analyst", "ml_analyst", "action_planner")
@@ -60,6 +61,8 @@ class State(TypedDict, total=False):
     handoffs: int
     reports: Annotated[list[str], operator.add]
     tool_log: Annotated[list[dict], operator.add]
+    evidence: Annotated[list[str], operator.add]  # raw tool results only
+    unsupported: list[str]
     pending: list[dict]
     answer: str
     saved: list[str]
@@ -188,13 +191,21 @@ def build_graph(llm, risk=None, db=None, context=None, checkpointer=None):
             text = f"[{name}] {report}"
             if results:
                 text += "\nTool results:\n" + "\n".join(results)
-            return {"reports": [text], "tool_log": log, "pending": pending}
+            return {"reports": [text], "tool_log": log, "evidence": results, "pending": pending}
 
         return node
 
     def reviewer(state: State):
         reply = llm.invoke([SystemMessage(PROMPTS["reviewer"]), HumanMessage(briefing(state))])
-        return {"answer": _text(reply)}
+        answer = _text(reply)
+        # specialists' prose does not count as evidence: a model may have made it up
+        evidence = "\n".join([state["question"], cutoff or "", *state.get("evidence", []),
+                              json.dumps(state.get("pending", []))])
+        missing = unsupported_numbers(answer, evidence)
+        if missing:
+            answer += ("\n\nCheck before using: these numbers were not found in the tool "
+                       "results: " + ", ".join(missing))
+        return {"answer": answer, "unsupported": missing}
 
     def approval(state: State):
         # no side effects before interrupt: LangGraph re-runs this node on resume

@@ -2,8 +2,9 @@
 
     python -m insightos.assistant.cli "Which customers are most likely to churn?"
 
-Needs GROQ_API_KEY (environment or .env) and the built data and model. SQL
-questions also need INSIGHTOS_SQL_CONN.
+Needs the built data and model, and an LLM: either GROQ_API_KEY (environment or
+.env), or a local Ollama with INSIGHTOS_LLM_PROVIDER=ollama. SQL questions also
+need INSIGHTOS_SQL_CONN.
 """
 from __future__ import annotations
 
@@ -22,6 +23,7 @@ from insightos.assistant.graph import build_graph
 from insightos.assistant.risk import RiskTable
 
 DEFAULT_MODEL = "openai/gpt-oss-120b"
+DEFAULT_LOCAL_MODEL = "qwen2.5:7b"
 
 
 def load_env(path: str = ".env") -> None:
@@ -36,12 +38,22 @@ def load_env(path: str = ".env") -> None:
 def make_parts():
     """Model, risk table and database from the environment."""
     load_env()
-    if not os.environ.get("GROQ_API_KEY"):
-        raise SystemExit("GROQ_API_KEY is not set. Put it in .env (git-ignored).")
-    from langchain_groq import ChatGroq
+    provider = os.environ.get("INSIGHTOS_LLM_PROVIDER", "groq")
+    if provider == "ollama":
+        from langchain_ollama import ChatOllama
 
-    llm = ChatGroq(model=os.environ.get("INSIGHTOS_LLM_MODEL", DEFAULT_MODEL),
-                   temperature=0, max_retries=6)
+        llm = ChatOllama(model=os.environ.get("INSIGHTOS_LLM_MODEL", DEFAULT_LOCAL_MODEL),
+                         temperature=0, num_ctx=16384, num_predict=1024)
+    elif provider == "groq":
+        if not os.environ.get("GROQ_API_KEY"):
+            raise SystemExit("GROQ_API_KEY is not set. Put it in .env (git-ignored), or set "
+                             "INSIGHTOS_LLM_PROVIDER=ollama to use a local model.")
+        from langchain_groq import ChatGroq
+
+        llm = ChatGroq(model=os.environ.get("INSIGHTOS_LLM_MODEL", DEFAULT_MODEL),
+                       temperature=0, max_retries=6)
+    else:
+        raise SystemExit(f"unknown INSIGHTOS_LLM_PROVIDER: {provider}")
     conn = os.environ.get("INSIGHTOS_SQL_CONN")
     return llm, RiskTable.load(), SqlServerDB(conn) if conn else None
 

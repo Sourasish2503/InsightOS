@@ -184,3 +184,20 @@ def test_eval_scoring():
     assert passes(case, "There are 3,265.", [{"tool": "run_sql", "ok": False}], False)
     assert passes(case, "About three thousand.", ok, False)
     assert passes(case, "3265", ok, True)
+
+
+def test_unsupported_numbers():
+    from insightos.assistant.numbers import unsupported_numbers
+
+    evidence = '{"churn_probability": 0.8424, "customers": 3265, "revenue": 16802780.1}'
+    ok = "Risk is 84.2% (0.84) among 3,265 customers; revenue 16.8 million. 1. call"
+    assert unsupported_numbers(ok, evidence) == []
+    assert unsupported_numbers("Risk is 91% for 4,000 customers", evidence) == ["91", "4,000"]
+
+
+def test_made_up_number_is_flagged_even_if_a_specialist_said_it():
+    llm = Scripted(call("route", next="ml_analyst"), AIMessage("Revenue is 5555."),
+                   call("route", next="finish"), AIMessage("Revenue is 5555."))
+    out = build_graph(llm, FakeRisk()).invoke({"question": "revenue?"})
+    assert out["unsupported"] == ["5555"]
+    assert "not found in the tool results: 5555" in out["answer"]

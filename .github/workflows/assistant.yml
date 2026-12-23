@@ -12,6 +12,7 @@ on:
       - "requirements-assistant.txt"
       - "scripts/sql_server_check.sh"
       - ".github/workflows/assistant.yml"
+      - ".github/actions/assistant-setup/**"
   workflow_dispatch:
 
 permissions:
@@ -24,48 +25,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-          cache: pip
-
-      - name: Install Microsoft's ODBC driver for SQL Server
-        run: |
-          . /etc/os-release
-          curl -sSL -O "https://packages.microsoft.com/config/ubuntu/${VERSION_ID}/packages-microsoft-prod.deb"
-          sudo dpkg -i packages-microsoft-prod.deb
-          sudo apt-get update
-          sudo ACCEPT_EULA=Y apt-get install -y msodbcsql18 unixodbc-dev
-
-      - name: Install
-        run: |
-          pip install -r requirements-api.txt -r requirements-assistant.txt
-          pip install pyarrow openpyxl statsmodels shap matplotlib pytest httpx
-          pip install -e . --no-deps
-
-      - name: Cache the raw dataset
-        uses: actions/cache@v4
-        with:
-          path: data/raw
-          key: online-retail-ii-v1
-
-      - name: Build data and model
-        run: |
-          python scripts/download_data.py
-          RAW=$(ls data/raw/*.xlsx | head -1)
-          python -m insightos.cleaning --input "$RAW"
-          python -m insightos.features
-          python -m insightos.models.churn --no-mlflow
-          python -m insightos.models.explain
-          python -m insightos.models.segments
-          python -m insightos.export_sql
-
-      - name: Start SQL Server and load it
-        run: |
-          PASS="Ins-$(openssl rand -hex 12)-9a!"
-          echo "::add-mask::$PASS"
-          KEEP_CONTAINER=1 SA_PASSWORD="$PASS" bash scripts/sql_server_check.sh
-          echo "INSIGHTOS_SQL_CONN=Driver={ODBC Driver 18 for SQL Server};Server=127.0.0.1,1433;Database=InsightOS;UID=sa;PWD=$PASS;TrustServerCertificate=yes" >> "$GITHUB_ENV"
+      - uses: ./.github/actions/assistant-setup
 
       - name: Tests (including the real database)
         run: python -m pytest -q -rs

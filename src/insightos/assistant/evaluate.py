@@ -44,24 +44,33 @@ def main(argv: list[str] | None = None) -> int:
 
     llm, risk, db = make_parts()
     graph = build_graph(llm, risk, db, checkpointer=MemorySaver())
+    model = getattr(llm, "model_name", None) or getattr(llm, "model", "unknown")
     results = []
-    for case in json.loads(Path(args.questions).read_text()):
+    cases = json.loads(Path(args.questions).read_text())
+    for case in cases:
+        started = time.monotonic()
+        unsupported = []
         try:
             out = graph.invoke({"question": case["q"]}, {"configurable": {"thread_id": str(uuid.uuid4())}})
             answer, log = out.get("answer", ""), out.get("tool_log", [])
+            unsupported = out.get("unsupported", [])
             problems = passes(case, answer, log, "__interrupt__" in out)
         except Exception as e:  # one failed call must not lose the whole run
             answer, log, problems = "", [], [f"{type(e).__name__}: {e}"[:300]]
         results.append({"id": case["id"], "passed": not problems, "problems": problems,
+                        "unsupported_numbers": unsupported,
+                        "seconds": round(time.monotonic() - started, 1),
                         "answer": answer, "tools": log})
-        print(f"{'PASS' if not problems else 'FAIL'} {case['id']} {'; '.join(problems)}")
+        print(f"{'PASS' if not problems else 'FAIL'} {case['id']} "
+              f"{results[-1]['seconds']}s {'; '.join(problems)}", flush=True)
+        # written after every question, so a timeout keeps what was measured
+        passed = sum(r["passed"] for r in results)
+        report = {"model": model, "database": db is not None, "passed": passed,
+                  "answered": len(results), "total": len(cases), "results": results}
+        Path(args.report).write_text(json.dumps(report, indent=2) + "\n")
         time.sleep(args.pause)
 
-    passed = sum(r["passed"] for r in results)
-    report = {"model": getattr(llm, "model_name", "unknown"), "database": db is not None,
-              "passed": passed, "total": len(results), "results": results}
-    Path(args.report).write_text(json.dumps(report, indent=2) + "\n")
-    print(f"{passed}/{len(results)} passed")
+    print(f"{passed}/{len(cases)} passed")
     return 0
 
 
