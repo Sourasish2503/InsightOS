@@ -29,6 +29,14 @@ jobs:
           python-version: "3.13"
           cache: pip
 
+      - name: Install Microsoft's ODBC driver for SQL Server
+        run: |
+          . /etc/os-release
+          curl -sSL -O "https://packages.microsoft.com/config/ubuntu/${VERSION_ID}/packages-microsoft-prod.deb"
+          sudo dpkg -i packages-microsoft-prod.deb
+          sudo apt-get update
+          sudo ACCEPT_EULA=Y apt-get install -y msodbcsql18 unixodbc-dev
+
       - name: Install
         run: |
           pip install -r requirements-api.txt -r requirements-assistant.txt
