@@ -1,9 +1,0 @@
-README.md
-pyproject.toml
-src/insightos/__init__.py
-src/insightos/cleaning.py
-src/insightos.egg-info/PKG-INFO
-src/insightos.egg-info/SOURCES.txt
-src/insightos.egg-info/dependency_links.txt
-src/insightos.egg-info/top_level.txt
-tests/test_cleaning.py

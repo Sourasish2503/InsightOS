@@ -21,9 +21,11 @@ model logic, `main.py` = the web routes). Tests: `tests/test_api.py`.
 The trained model is not in Git (`*.joblib` is ignored), so build it first:
 
 ```bash
-pip install -r requirements.txt
+pip install -r requirements-api.txt -r requirements.txt   # API pins first
 pip install -e .
-# data: see the Rebuild steps in the handoff note, or scripts/download_data.py
+python scripts/download_data.py
+python -m insightos.cleaning --input data/raw/online_retail_II.xlsx
+python -m insightos.features
 python -m insightos.models.churn --no-mlflow
 python -m insightos.models.explain        # writes models/explain_background_v1.json
 uvicorn insightos.api.main:app --reload    # then open http://127.0.0.1:8000/docs
