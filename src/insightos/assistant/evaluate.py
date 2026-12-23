@@ -1,0 +1,69 @@
+"""Run the evaluation questions and report the measured pass rate.
+
+    python -m insightos.assistant.evaluate
+
+A question passes only if a listed tool was used (when any is listed), every
+expected group of words has a match in the answer, and drafts are pending
+exactly when they should be. These are keyword checks, so read the saved
+answers before quoting the score. Nothing is ever approved or saved.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import time
+import uuid
+from pathlib import Path
+
+
+def passes(case: dict, answer: str, tool_log: list[dict], pending: bool) -> list[str]:
+    """Reasons for failing; an empty list is a pass."""
+    text = re.sub(r"(?<=\d),(?=\d)", "", answer.lower().replace("\u2019", "'"))
+    used = {t["tool"] for t in tool_log if t["ok"]}
+    problems = []
+    if case["tools"] and not used & set(case["tools"]):
+        problems.append(f"none of {case['tools']} succeeded")
+    problems += [f"answer lacks any of {g}" for g in case["expect"] if not any(w in text for w in g)]
+    if pending != case.get("pending", False):
+        problems.append("drafts pending" if pending else "no drafts pending")
+    return problems
+
+
+def main(argv: list[str] | None = None) -> int:
+    from langgraph.checkpoint.memory import MemorySaver
+
+    from insightos.assistant.cli import make_parts
+    from insightos.assistant.graph import build_graph
+
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--questions", default="evaluation/questions.json")
+    ap.add_argument("--report", default="reports/assistant_eval.json")
+    ap.add_argument("--pause", type=float, default=5.0, help="seconds between questions (rate limits)")
+    args = ap.parse_args(argv)
+
+    llm, risk, db = make_parts()
+    graph = build_graph(llm, risk, db, checkpointer=MemorySaver())
+    results = []
+    for case in json.loads(Path(args.questions).read_text()):
+        try:
+            out = graph.invoke({"question": case["q"]}, {"configurable": {"thread_id": str(uuid.uuid4())}})
+            answer, log = out.get("answer", ""), out.get("tool_log", [])
+            problems = passes(case, answer, log, "__interrupt__" in out)
+        except Exception as e:  # one failed call must not lose the whole run
+            answer, log, problems = "", [], [f"{type(e).__name__}: {e}"[:300]]
+        results.append({"id": case["id"], "passed": not problems, "problems": problems,
+                        "answer": answer, "tools": log})
+        print(f"{'PASS' if not problems else 'FAIL'} {case['id']} {'; '.join(problems)}")
+        time.sleep(args.pause)
+
+    passed = sum(r["passed"] for r in results)
+    report = {"model": getattr(llm, "model_name", "unknown"), "database": db is not None,
+              "passed": passed, "total": len(results), "results": results}
+    Path(args.report).write_text(json.dumps(report, indent=2) + "\n")
+    print(f"{passed}/{len(results)} passed")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -15,7 +15,7 @@ forecast, a SQL Server star schema and a prediction API.
 | Power BI model spec and DAX measures | Written, not yet run in Power BI (no `.pbix` or screenshots yet) |
 | FastAPI service and Docker image | Built, smoke-tested in CI |
 | Drift monitoring (PSI, KS, alerts) | Built |
-| LangGraph assistant with a read-only SQL guard and human approval | Planned |
+| LangGraph assistant with a read-only SQL guard and human approval | Built, tested with a stand-in model; not yet evaluated with a real LLM |
 
 ## How it fits together
 
@@ -127,6 +127,7 @@ top of that file.
 - [SQL Server and Power BI](docs/module3-sql-powerbi.md)
 - [API and Docker](docs/module4-api.md)
 - [Drift monitoring](docs/module5-drift.md)
+- [Assistant](docs/module6-assistant.md)
 - [Power BI model spec](docs/powerbi/model-spec.md) and [DAX measures](docs/powerbi/measures.md)
 
 ## Limits

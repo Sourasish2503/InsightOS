@@ -1,0 +1,84 @@
+name: Assistant tests and evaluation
+
+# Tests the assistant against a real SQL Server 2022. The LLM evaluation runs
+# only when the GROQ_API_KEY repository secret exists.
+on:
+  push:
+    paths:
+      - "src/insightos/assistant/**"
+      - "sql/**"
+      - "evaluation/**"
+      - "tests/test_assistant*.py"
+      - "requirements-assistant.txt"
+      - "scripts/sql_server_check.sh"
+      - ".github/workflows/assistant.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  assistant:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Install
+        run: |
+          pip install -r requirements-api.txt -r requirements-assistant.txt
+          pip install pyarrow openpyxl statsmodels shap matplotlib pytest httpx
+          pip install -e . --no-deps
+
+      - name: Cache the raw dataset
+        uses: actions/cache@v4
+        with:
+          path: data/raw
+          key: online-retail-ii-v1
+
+      - name: Build data and model
+        run: |
+          python scripts/download_data.py
+          RAW=$(ls data/raw/*.xlsx | head -1)
+          python -m insightos.cleaning --input "$RAW"
+          python -m insightos.features
+          python -m insightos.models.churn --no-mlflow
+          python -m insightos.models.explain
+          python -m insightos.models.segments
+          python -m insightos.export_sql
+
+      - name: Start SQL Server and load it
+        run: |
+          PASS="Ins-$(openssl rand -hex 12)-9a!"
+          echo "::add-mask::$PASS"
+          KEEP_CONTAINER=1 SA_PASSWORD="$PASS" bash scripts/sql_server_check.sh
+          echo "INSIGHTOS_SQL_CONN=Driver={ODBC Driver 18 for SQL Server};Server=127.0.0.1,1433;Database=InsightOS;UID=sa;PWD=$PASS;TrustServerCertificate=yes" >> "$GITHUB_ENV"
+
+      - name: Tests (including the real database)
+        run: python -m pytest -q -rs
+
+      - name: Evaluate with the LLM
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: |
+          if [ -z "$GROQ_API_KEY" ]; then
+            echo "::notice::GROQ_API_KEY secret not set, evaluation skipped"
+            exit 0
+          fi
+          python -m insightos.assistant.evaluate
+          {
+            echo "## Assistant evaluation"
+            python -c "import json;r=json.load(open('reports/assistant_eval.json'));print(f\"{r['passed']}/{r['total']} passed with {r['model']}\");[print('-',x['id'],'; '.join(x['problems'])) for x in r['results'] if not x['passed']]"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: assistant-eval
+          path: reports/assistant_eval.json
+          if-no-files-found: ignore
