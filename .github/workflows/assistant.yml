@@ -1,7 +1,8 @@
 name: Assistant tests and evaluation
 
-# Tests the assistant against a real SQL Server 2022. The LLM evaluation runs
-# only when the GROQ_API_KEY repository secret exists.
+# Tests the assistant against a real SQL Server 2022 on every push. The LLM
+# evaluation runs only when started by hand, because the free Groq key has a small
+# daily limit, and only when the GROQ_API_KEY repository secret exists.
 on:
   push:
     paths:
@@ -14,6 +15,10 @@ on:
       - ".github/workflows/assistant.yml"
       - ".github/actions/assistant-setup/**"
   workflow_dispatch:
+    inputs:
+      only:
+        description: "Question ids to run, separated by spaces (empty: all)"
+        default: ""
 
 permissions:
   contents: read
@@ -31,18 +36,19 @@ jobs:
         run: python -m pytest -q -rs
 
       - name: Evaluate with the LLM
+        if: github.event_name == 'workflow_dispatch'
         env:
+          ONLY: ${{ inputs.only }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
         run: |
           if [ -z "$GROQ_API_KEY" ]; then
             echo "::notice::GROQ_API_KEY secret not set, evaluation skipped"
             exit 0
           fi
-          python -m insightos.assistant.evaluate
-          {
-            echo "## Assistant evaluation"
-            python -c "import json;r=json.load(open('reports/assistant_eval.json'));print(f\"{r['passed']}/{r['total']} passed with {r['model']}\");[print('-',x['id'],'; '.join(x['problems'])) for x in r['results'] if not x['passed']]"
-          } | tee -a "$GITHUB_STEP_SUMMARY"
+          set -o pipefail
+          read -ra ids <<< "$ONLY"
+          python -m insightos.assistant.evaluate --only "${ids[@]}" | tee eval.txt
+          { echo "## Assistant evaluation"; echo '```'; grep -E "^(PASS|FAIL|Daily)|passed" eval.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
         if: always()

@@ -68,7 +68,9 @@ class RiskTable:
 
     def customer(self, customer_id: int) -> dict:
         if customer_id not in self:
-            raise ValueError(f"customer {customer_id} is not in the {self.cutoff} snapshot")
+            # a finding, not a failure: the lookup worked and there is no such customer
+            return {"as_of": self.cutoff, "customer_id": int(customer_id), "found": False,
+                    "note": f"customer {customer_id} is not in the {self.cutoff} snapshot, so there is no churn score"}
         out = {"as_of": self.cutoff, "assumption": REVENUE_ASSUMPTION, **self._summary(customer_id)}
         if self.service.can_explain:
             row = self.rows.loc[[customer_id], FEATURE_COLUMNS].to_dict("records")[0]

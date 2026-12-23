@@ -33,16 +33,21 @@ pip install -e .
 # .env:  GROQ_API_KEY=...   and optionally INSIGHTOS_SQL_CONN=...
 python -m insightos.assistant.cli "Which customers are most likely to churn?"
 python -m insightos.assistant.evaluate
+python -m insightos.assistant.evaluate --only plan-top safe-delete   # some questions
 ```
 Without SQL Server, model and context questions work; sales questions do not.
 
 ## Limits
-- **No pass rate yet.** The tests use a scripted stand-in for the LLM. The 22
-  question evaluation has not been run against a real model.
+- **No complete score yet for `openai/gpt-oss-120b`.** On 2026-12-23 it passed 14 of
+  the 16 questions it reached. The other 6, on drafting actions and refusing unsafe
+  requests, did not run: the free Groq key allows 100 requests a day. The agent has
+  changed since, so this is not the score of the current code.
+- A local `qwen3:8b` passed 12 of 22 on the same version. Always refusing passes 5.
 - The evaluation uses keyword checks, so a pass is not proof of a good answer.
 - The guard is in the application. A production system would also connect with a
   database user that has read access to the views only.
-- The reviewer is told not to invent numbers; nothing verifies that it obeys.
+- Numbers in an answer that no tool returned are flagged. A real number used for
+  the wrong thing is not caught.
 - Retention actions are assumptions. No campaign has been measured.
 - Revenue at risk is an estimate, and large orders that were later cancelled can
   inflate it (customer 12346).

@@ -190,6 +190,19 @@ def test_risk_table_never_exposes_the_outcome():
     table = RiskTable(Service(), pd.DataFrame([row]))
     assert "churned" not in table.rows.columns
     assert table.top(5)["customers"][0]["customer_id"] == 1
+    assert table.customer(99)["found"] is False
+
+
+def test_a_missing_customer_is_an_answer_not_a_failure():
+    class Risk(FakeRisk):
+        def customer(self, cid):
+            return {"customer_id": cid, "found": False}
+
+    llm = Scripted(route("ml_analyst"), call("customer_risk", customer_id=99), AIMessage("no such customer"),
+                   route("finish"), AIMessage("Customer 99 is not in the data."))
+    out = build_graph(llm, Risk(), FakeDB()).invoke({"question": "risk of customer 99?"})
+    assert out["answer"] == "Customer 99 is not in the data."
+    assert out["tool_log"][0]["ok"]
 
 
 def test_context_search_finds_the_right_document():
@@ -205,6 +218,21 @@ def test_eval_scoring():
     assert passes(case, "There are 3,265.", [{"tool": "run_sql", "ok": False}], False)
     assert passes(case, "About three thousand.", ok, False)
     assert passes(case, "3265", ok, True)
+    month = {"tools": [], "expect": [["november 2011", "2011-11"]]}
+    assert passes(month, "It was November\u202f2011.", [], False) == []
+    assert passes(month, "It was 2011\u201111.", [], False) == []
+    assert passes(month, "It was November 2010.", [], False)
+
+
+def test_daily_limit_stops_the_run_but_other_errors_do_not():
+    from insightos.assistant.evaluate import daily_limit_reached
+
+    class ApiError(Exception):
+        status_code = 429
+
+    assert daily_limit_reached(ApiError("Rate limit reached on requests per day (RPD): Limit 100"))
+    assert not daily_limit_reached(ApiError("Rate limit reached on tokens per minute (TPM)"))
+    assert not daily_limit_reached(ValueError("per day"))
 
 
 def test_unsupported_numbers():
