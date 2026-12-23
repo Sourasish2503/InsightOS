@@ -216,3 +216,18 @@ def test_forecast_picks_the_method_with_lowest_mean_error():
     methods = report["rolling_origin"]["methods"]
     best = min(methods, key=lambda k: methods[k]["mean_mape_pct"])
     assert report["chosen_method"] == best == report["next_months"]["method"]
+
+
+def test_training_run_is_logged_to_mlflow(tmp_path, monkeypatch):
+    mlflow = pytest.importorskip("mlflow")
+    monkeypatch.chdir(tmp_path)  # MLflow writes its artefact folder here
+    from insightos.models.churn import log_to_mlflow, run
+
+    metrics = run(fake_snapshots(rows=200), tmp_path, tmp_path / "predictions.parquet")
+    uri = f"sqlite:///{(tmp_path / 'mlflow.db').as_posix()}"
+    log_to_mlflow(metrics, tmp_path / "churn_pipeline_v1.joblib", uri)
+
+    logged = mlflow.search_runs(experiment_names=["insightos-churn"])
+    assert len(logged) == 1
+    assert logged.loc[0, "params.chosen_model"] == metrics["chosen_model"]
+    assert logged.loc[0, "metrics.test_pr_auc"] == pytest.approx(metrics["test"]["pr_auc"])

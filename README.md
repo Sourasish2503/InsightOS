@@ -5,6 +5,11 @@ business earning from them? InsightOS answers that from two years of raw
 transactions: data cleaning, a churn model, customer segments, a revenue
 forecast, a SQL Server star schema and a prediction API.
 
+**Reading for a role?** [Data analyst](docs/roles/data-analyst.md) ·
+[Data scientist](docs/roles/data-scientist.md) ·
+[Data engineer](docs/roles/data-engineer.md) ·
+[ML / AI engineer](docs/roles/ml-ai-engineer.md)
+
 ## Status
 
 | Part | State |
@@ -34,6 +39,17 @@ flowchart LR
     E --> H
     H -.-> I[Power BI: spec written]
 ```
+
+## Tech stack
+
+| Part | Tools |
+| --- | --- |
+| Data and features | Python, pandas, Parquet |
+| Models | scikit-learn, statsmodels, SHAP, MLflow |
+| Warehouse | SQL Server 2022, T-SQL |
+| Service | FastAPI, Pydantic, Docker |
+| Monitoring | PSI and KS statistics, written from scratch |
+| Tests | pytest, GitHub Actions |
 
 ## Results
 
@@ -94,6 +110,9 @@ python -m insightos.monitoring.drift                      # drift report
 pytest
 ```
 
+On 23 December 2026 these Python steps were run from a fresh clone, starting from
+the UCI file, and gave the same numbers as the committed reports.
+
 **API**
 
 ```bash
@@ -123,6 +142,7 @@ top of that file.
 ## Read more
 
 - [Data contract](docs/data-contract.md): columns, cleaning rules, churn definition
+- [Data cleaning and churn features](docs/module1-data-and-features.md)
 - [ML engine](docs/module2-ml-engine.md)
 - [SQL Server and Power BI](docs/module3-sql-powerbi.md)
 - [API and Docker](docs/module4-api.md)
@@ -137,6 +157,14 @@ top of that file.
 - Sales later reversed by a cancellation still count in the churn features.
 - 22.8% of raw rows have no Customer ID, so customer models cannot use them.
 - The API has no authentication or rate limits, and it is not deployed.
+
+## What I would do next
+
+- Remove orders that were cancelled soon after from the churn features.
+- Limit features to a fixed look-back window, so they stop growing over time.
+- Test on more than one time window as more data arrives.
+- Run a controlled trial to see whether contacting high-risk customers keeps them.
+- Add authentication and deploy the API.
 
 ## How this was built
 
