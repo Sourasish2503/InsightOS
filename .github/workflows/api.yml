@@ -62,6 +62,9 @@ jobs:
       - name: Python tests
         run: python -m pytest -q
 
+      - name: Drift report on the real data
+        run: python -m insightos.monitoring.drift
+
       - name: Build the Docker image
         run: docker build -t insightos-api .
 

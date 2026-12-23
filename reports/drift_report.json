@@ -1,0 +1,198 @@
+{
+  "thresholds": {
+    "psi_warn": 0.1,
+    "psi_alert": 0.25,
+    "ks_warn": 0.1
+  },
+  "current": {
+    "status": "alert",
+    "reference_rows": 17203,
+    "current_rows": 5256,
+    "features": {
+      "recency_days": {
+        "psi": 0.3169,
+        "ks": 0.2539,
+        "reference_median": 95.4757,
+        "current_median": 163.3392,
+        "status": "alert"
+      },
+      "frequency": {
+        "psi": 0.0216,
+        "ks": 0.0572,
+        "reference_median": 2.0,
+        "current_median": 3.0,
+        "status": "ok"
+      },
+      "monetary_total": {
+        "psi": 0.0111,
+        "ks": 0.0403,
+        "reference_median": 688.87,
+        "current_median": 776.56,
+        "status": "ok"
+      },
+      "avg_order_value": {
+        "psi": 0.0013,
+        "ks": 0.0167,
+        "reference_median": 282.05,
+        "current_median": 275.1489,
+        "status": "ok"
+      },
+      "tenure_days": {
+        "psi": 1.0837,
+        "ks": 0.4128,
+        "reference_median": 278.3521,
+        "current_median": 473.4694,
+        "status": "ok",
+        "note": "grows with the length of the data history; not alerted"
+      },
+      "avg_days_between_orders": {
+        "psi": 0.039,
+        "ks": 0.097,
+        "reference_median": 55.478,
+        "current_median": 67.5712,
+        "status": "ok"
+      },
+      "orders_last_90d": {
+        "psi": 0.0604,
+        "ks": 0.1206,
+        "reference_median": 0.0,
+        "current_median": 0.0,
+        "status": "warn"
+      },
+      "revenue_last_90d": {
+        "psi": 0.05,
+        "ks": 0.1212,
+        "reference_median": 0.0,
+        "current_median": 0.0,
+        "status": "warn"
+      },
+      "n_products": {
+        "psi": 0.0101,
+        "ks": 0.0402,
+        "reference_median": 38.0,
+        "current_median": 41.0,
+        "status": "ok"
+      },
+      "n_cancelled_invoices": {
+        "psi": 0.0047,
+        "ks": 0.0253,
+        "reference_median": 0.0,
+        "current_median": 0.0,
+        "status": "ok"
+      },
+      "is_uk": {
+        "psi": 0.0008,
+        "ks": 0.0076,
+        "reference_median": 1.0,
+        "current_median": 1.0,
+        "status": "ok"
+      }
+    },
+    "scores": {
+      "psi": 0.1693,
+      "ks": 0.159,
+      "reference_median": 0.6806,
+      "current_median": 0.7488,
+      "status": "warn"
+    },
+    "performance": {
+      "churn_rate": 0.5649,
+      "precision": 0.7363,
+      "recall": 0.8097,
+      "pr_auc": 0.8158
+    }
+  },
+  "simulated": {
+    "status": "alert",
+    "reference_rows": 17203,
+    "current_rows": 5256,
+    "features": {
+      "recency_days": {
+        "psi": 0.5315,
+        "ks": 0.2897,
+        "reference_median": 95.4757,
+        "current_median": 203.3556,
+        "status": "alert"
+      },
+      "frequency": {
+        "psi": 0.0216,
+        "ks": 0.0572,
+        "reference_median": 2.0,
+        "current_median": 3.0,
+        "status": "ok"
+      },
+      "monetary_total": {
+        "psi": 0.0111,
+        "ks": 0.0403,
+        "reference_median": 688.87,
+        "current_median": 776.56,
+        "status": "ok"
+      },
+      "avg_order_value": {
+        "psi": 0.0013,
+        "ks": 0.0167,
+        "reference_median": 282.05,
+        "current_median": 275.1489,
+        "status": "ok"
+      },
+      "tenure_days": {
+        "psi": 1.2026,
+        "ks": 0.4549,
+        "reference_median": 278.3521,
+        "current_median": 504.5295,
+        "status": "ok",
+        "note": "grows with the length of the data history; not alerted"
+      },
+      "avg_days_between_orders": {
+        "psi": 0.039,
+        "ks": 0.097,
+        "reference_median": 55.478,
+        "current_median": 67.5712,
+        "status": "ok"
+      },
+      "orders_last_90d": {
+        "psi": 0.3109,
+        "ks": 0.2614,
+        "reference_median": 0.0,
+        "current_median": 0.0,
+        "status": "alert"
+      },
+      "revenue_last_90d": {
+        "psi": 0.2456,
+        "ks": 0.2616,
+        "reference_median": 0.0,
+        "current_median": 0.0,
+        "status": "warn"
+      },
+      "n_products": {
+        "psi": 0.0101,
+        "ks": 0.0402,
+        "reference_median": 38.0,
+        "current_median": 41.0,
+        "status": "ok"
+      },
+      "n_cancelled_invoices": {
+        "psi": 0.0047,
+        "ks": 0.0253,
+        "reference_median": 0.0,
+        "current_median": 0.0,
+        "status": "ok"
+      },
+      "is_uk": {
+        "psi": 0.0008,
+        "ks": 0.0076,
+        "reference_median": 1.0,
+        "current_median": 1.0,
+        "status": "ok"
+      }
+    },
+    "scores": {
+      "psi": 0.2467,
+      "ks": 0.1997,
+      "reference_median": 0.6806,
+      "current_median": 0.7799,
+      "status": "warn"
+    },
+    "description": "40% of current customers, chosen at random, lapse for 90 more days"
+  }
+}

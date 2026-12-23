@@ -14,7 +14,7 @@ forecast, a SQL Server star schema and a prediction API.
 | SQL Server star schema, views, data-quality checks | Built, tested in CI on SQL Server 2022 |
 | Power BI model spec and DAX measures | Written, not yet run in Power BI (no `.pbix` or screenshots yet) |
 | FastAPI service and Docker image | Built, smoke-tested in CI |
-| Drift monitoring | Planned |
+| Drift monitoring (PSI, KS, alerts) | Built |
 | LangGraph assistant with a read-only SQL guard and human approval | Planned |
 
 ## How it fits together
@@ -27,6 +27,8 @@ flowchart LR
     C --> E[RFM segments]
     B --> F[Revenue forecast]
     D --> G[FastAPI: predict, explain]
+    D --> J[Drift report]
+    C --> J
     B --> H[(SQL Server star schema)]
     D --> H
     E --> H
@@ -67,6 +69,11 @@ breakthrough. Details are in the [model card](models/model_card.md).
 last year" had a mean error (MAPE) of 10.1%. It beat a growth-adjusted version
 (12.3%) and ARIMA(1,0,0) (15.9%), so it is the method used.
 
+**Drift.** Compared with the training rows, the latest snapshot alerts on
+`recency_days` (PSI 0.317), mostly because long-quiet customers pile up as the
+history grows. Model recall and PR-AUC on it match the test results. See
+[drift monitoring](docs/module5-drift.md).
+
 **SQL.** 13 control totals, including row counts and revenue, match between
 Python and SQL Server.
 
@@ -84,6 +91,7 @@ python -m insightos.models.churn                          # trains, saves and lo
 python -m insightos.models.segments
 python -m insightos.models.forecast
 python -m insightos.models.explain
+python -m insightos.monitoring.drift                      # drift report
 pytest
 ```
 
@@ -119,6 +127,7 @@ top of that file.
 - [ML engine](docs/module2-ml-engine.md)
 - [SQL Server and Power BI](docs/module3-sql-powerbi.md)
 - [API and Docker](docs/module4-api.md)
+- [Drift monitoring](docs/module5-drift.md)
 - [Power BI model spec](docs/powerbi/model-spec.md) and [DAX measures](docs/powerbi/measures.md)
 
 ## Limits
