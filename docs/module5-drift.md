@@ -47,10 +47,12 @@ snapshot, so long-quiet ones pile up as the history grows. No customer had been
 quiet for over a year in the first snapshot; 18.1% had in the latest. The alert
 is real, but much of it comes from how the data is built.
 
-**Did it hurt the model?** Not on these rows: precision 0.736, recall 0.810,
-PR-AUC 0.816, which are the test results in the model card. So the response is to
-record it and keep watching, not to retrain. An alert is a reason to look, not
-proof that the model is broken.
+**Did it hurt the model?** The latest snapshot is also the model's test set, so
+the report's precision 0.736, recall 0.810 and PR-AUC 0.816 are the model card's
+test results, not new evidence. Those results were measured with this shift
+present and still beat the baseline rule, so the response is to record it and
+keep watching, not to retrain. An alert is a reason to look, not proof that the
+model is broken.
 
 ## The simulated shift
 

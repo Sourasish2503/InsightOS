@@ -71,8 +71,7 @@ last year" had a mean error (MAPE) of 10.1%. It beat a growth-adjusted version
 
 **Drift.** Compared with the training rows, the latest snapshot alerts on
 `recency_days` (PSI 0.317), mostly because long-quiet customers pile up as the
-history grows. Model recall and PR-AUC on it match the test results. See
-[drift monitoring](docs/module5-drift.md).
+history grows. See [drift monitoring](docs/module5-drift.md).
 
 **SQL.** 13 control totals, including row counts and revenue, match between
 Python and SQL Server.
