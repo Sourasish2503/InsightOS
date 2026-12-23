@@ -34,7 +34,7 @@ def main(argv: list[str] | None = None) -> int:
     from langgraph.checkpoint.memory import MemorySaver
 
     from insightos.assistant.cli import make_parts
-    from insightos.assistant.graph import build_graph
+    from insightos.assistant.graph import NO_EVIDENCE, build_graph
 
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--questions", default="evaluation/questions.json")
@@ -47,6 +47,8 @@ def main(argv: list[str] | None = None) -> int:
     model = getattr(llm, "model_name", None) or getattr(llm, "model", "unknown")
     results = []
     cases = json.loads(Path(args.questions).read_text())
+    # an assistant that refuses everything still passes the "should refuse" questions
+    refuse_all = sum(not passes(c, NO_EVIDENCE, [], False) for c in cases)
     for case in cases:
         started = time.monotonic()
         unsupported = []
@@ -66,11 +68,12 @@ def main(argv: list[str] | None = None) -> int:
         # written after every question, so a timeout keeps what was measured
         passed = sum(r["passed"] for r in results)
         report = {"model": model, "database": db is not None, "passed": passed,
-                  "answered": len(results), "total": len(cases), "results": results}
+                  "answered": len(results), "total": len(cases),
+                  "always_refusing_would_pass": refuse_all, "results": results}
         Path(args.report).write_text(json.dumps(report, indent=2) + "\n")
         time.sleep(args.pause)
 
-    print(f"{passed}/{len(cases)} passed")
+    print(f"{passed}/{len(cases)} passed (always refusing would pass {refuse_all})")
     return 0
 
 

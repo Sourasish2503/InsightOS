@@ -64,12 +64,21 @@ class Scripted:
     def bind_tools(self, tools):
         return self
 
+    def with_structured_output(self, schema):
+        self.schema = schema
+        return self
+
     def invoke(self, messages):
-        return self.replies.pop(0)
+        reply = self.replies.pop(0)
+        return self.schema(**reply) if isinstance(reply, dict) else reply
 
 
 def call(name, **args):
     return AIMessage("", tool_calls=[{"name": name, "args": args, "id": name}])
+
+
+def route(next, instruction="do it"):
+    return {"next": next, "instruction": instruction}
 
 
 class FakeRisk:
@@ -94,7 +103,7 @@ class FakeDB:
 
 def planning_run(db):
     llm = Scripted(
-        call("route", next="action_planner"),
+        route("action_planner"),
         call("propose_actions", actions=[
             {"customer_id": 1, "action_type": "email", "reason": "assumption"},
             {"customer_id": 1, "action_type": "call", "reason": "assumption"},
@@ -102,7 +111,7 @@ def planning_run(db):
             {"customer_id": 1, "action_type": "delete", "reason": "bad type"},
         ]),
         AIMessage("drafted"),
-        call("route", next="finish"),
+        route("finish"),
         AIMessage("two drafts await approval"),
     )
     graph = build_graph(llm, FakeRisk(), db, checkpointer=MemorySaver())
@@ -131,24 +140,36 @@ def test_nothing_is_saved_without_a_clear_approval(decision):
     assert db.saved == []
 
 
-def test_sql_errors_go_back_to_the_model_and_are_logged():
+def test_refused_sql_is_reported_and_the_llm_cannot_make_up_an_answer():
     llm = Scripted(
-        call("route", next="sql_analyst"),
+        route("sql_analyst"),
         call("run_sql", query="delete from core.fact_sales"),
         AIMessage("that was refused"),
-        call("route", next="finish"),
-        AIMessage("I can only read."),
+        route("finish"),
+        AIMessage("Deleted!"),  # never used: there is no evidence to write from
     )
     out = build_graph(llm, FakeRisk(), FakeDB()).invoke({"question": "delete sales"})
     assert out["tool_log"] == [{"agent": "sql_analyst", "tool": "run_sql",
                                 "args": {"query": "delete from core.fact_sales"}, "ok": False}]
-    assert out["answer"] == "I can only read."
+    assert "cannot answer" in out["answer"] and "only SELECT is allowed" in out["answer"]
+    assert len(llm.replies) == 1
+
+
+def test_supervisor_cannot_finish_before_anyone_has_looked():
+    with pytest.raises(ValueError):
+        build_graph(Scripted(route("finish")), FakeRisk()).invoke({"question": "q"})
+
+
+def test_an_answer_without_a_tool_is_discarded():
+    llm = Scripted(route("sql_analyst"), AIMessage("The US is top."), AIMessage("The US is top."), route("finish"))
+    out = build_graph(llm, FakeRisk(), FakeDB()).invoke({"question": "top country?"})
+    assert "US" not in out["answer"] and "US" not in " ".join(out["reports"])
 
 
 def test_supervisor_cannot_loop_forever():
     replies = []
     for _ in range(MAX_HANDOFFS):
-        replies += [call("route", next="ml_analyst"), AIMessage("again")]
+        replies += [route("context_analyst"), call("search_business_context", query="churn"), AIMessage("again")]
     out = build_graph(Scripted(*replies, AIMessage("stopped")), FakeRisk()).invoke({"question": "q"})
     assert out["answer"] == "stopped"
 
@@ -196,8 +217,8 @@ def test_unsupported_numbers():
 
 
 def test_made_up_number_is_flagged_even_if_a_specialist_said_it():
-    llm = Scripted(call("route", next="ml_analyst"), AIMessage("Revenue is 5555."),
-                   call("route", next="finish"), AIMessage("Revenue is 5555."))
-    out = build_graph(llm, FakeRisk()).invoke({"question": "revenue?"})
+    llm = Scripted(route("sql_analyst"), call("run_sql", query="select revenue from rpt.vw_country_sales"),
+                   AIMessage("Revenue is 5555."), route("finish"), AIMessage("Revenue is 5555."))
+    out = build_graph(llm, FakeRisk(), FakeDB()).invoke({"question": "revenue?"})
     assert out["unsupported"] == ["5555"]
     assert "not found in the tool results: 5555" in out["answer"]

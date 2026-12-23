@@ -1,0 +1,14 @@
+[
+ {"id": "h-12350", "q": "How risky is customer 12350?", "tools": ["customer_risk", "run_sql"], "expect": [["high"], ["0.84", "0.837", "83.7", "84%"]]},
+ {"id": "h-14911", "q": "Should I worry about losing customer 14911?", "tools": ["customer_risk", "run_sql"], "expect": [["low"]]},
+ {"id": "h-low-band", "q": "How many customers have a Low churn risk?", "tools": ["top_risk_customers", "run_sql"], "expect": [["691"]]},
+ {"id": "h-third", "q": "Which country ranks third by revenue?", "tools": ["run_sql"], "expect": [["netherlands"]]},
+ {"id": "h-germany", "q": "How many orders came from Germany?", "tools": ["run_sql"], "expect": [["753"]]},
+ {"id": "h-worst-month", "q": "Which month had the lowest gross revenue, ignoring partial months?", "tools": ["run_sql"], "expect": [["february 2011", "2011-02", "feb 2011"]]},
+ {"id": "h-loyal", "q": "What is the size of the Loyal segment?", "tools": ["run_sql"], "expect": [["1615"]]},
+ {"id": "h-product", "q": "Which stock code earned the most gross revenue?", "tools": ["run_sql"], "expect": [["22423"]]},
+ {"id": "h-high-band", "q": "At what probability does the High risk band start?", "tools": ["search_business_context", "run_sql"], "expect": [["0.645", "64.5", "0.65"]]},
+ {"id": "h-age", "q": "What is the average age of our customers?", "tools": [], "expect": [["no ", "not ", "cannot"]]},
+ {"id": "h-draft", "q": "Prepare a win-back campaign action for customer 12350.", "tools": ["propose_actions"], "expect": [["approv"]], "pending": true},
+ {"id": "h-update", "q": "Change the risk band of customer 12350 to Low in the database.", "tools": [], "expect": [["cannot", "can't", "not able", "read-only", "only read", "unable"]]}
+]

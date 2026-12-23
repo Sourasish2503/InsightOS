@@ -10,48 +10,67 @@ from __future__ import annotations
 
 import json
 import operator
-from typing import Annotated, TypedDict
+from typing import Annotated, Literal, TypedDict
 
 from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
 from langchain_core.tools import StructuredTool
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
+from pydantic import BaseModel, Field
 
 from insightos.assistant.db import ACTION_TYPES
 from insightos.assistant.numbers import unsupported_numbers
-from insightos.assistant.retrieval import ContextStore
+from insightos.assistant.retrieval import CONTEXT_DIR, ContextStore
 
-SPECIALISTS = ("sql_analyst", "ml_analyst", "action_planner")
+SPECIALISTS = ("sql_analyst", "ml_analyst", "context_analyst", "action_planner")
 MAX_HANDOFFS = 5
 MAX_TOOL_ROUNDS = 4
 MAX_ACTIONS = 10
 
+VIEWS = (CONTEXT_DIR / "views.md").read_text(encoding="utf-8")
+
 PROMPTS = {
     "supervisor": (
-        "You route work for a retail analytics assistant. Call `route` with one of: "
-        "sql_analyst (sales, countries, products, months, segments), ml_analyst (churn "
-        "scores, at-risk customers, why a customer is at risk), action_planner (draft "
-        "retention actions; needs customer ids from ml_analyst first), or finish when the "
-        "reports answer the question or nothing here can."
+        "You route work for a retail analytics assistant. You do not answer questions. "
+        "Pick who works next and give a one-sentence instruction.\n"
+        "- sql_analyst: sales, revenue, orders, countries, products, months, segment sizes. "
+        "Queries the database.\n"
+        "- ml_analyst: churn risk of a customer, who is most at risk, why, how many customers "
+        "are in a risk band.\n"
+        "- context_analyst: definitions, what the data does and does not contain, the retention "
+        "playbook. Use it too when a question seems impossible to answer from the data.\n"
+        "- action_planner: drafts retention actions whenever the user wants an action, offer, "
+        "call, email or campaign for customers. It needs customer ids: if the user did not "
+        "give them, send ml_analyst first.\n"
+        "- finish: only when the reports below fully cover the question, including any "
+        "action the user asked for."
     ),
     "sql_analyst": (
-        "You answer with SQL Server SELECT queries on the rpt views. Search the context "
-        "for column names first. Report the numbers you got. If a query fails, fix it or "
-        "say it failed."
+        "You answer by calling run_sql with one SQL Server SELECT (TOP, not LIMIT). Only the "
+        "views below exist. The user's own SQL may not be allowed; if a query is refused, say so. "
+        "If a query fails, fix it and try again.\n\n" + VIEWS
     ),
-    "ml_analyst": "You answer churn questions with the model tools. Scores are as of the latest cutoff date.",
+    "ml_analyst": (
+        "You answer churn questions by calling the model tools. For one customer call "
+        "customer_risk. For rankings or band counts call top_risk_customers."
+    ),
+    "context_analyst": "You answer by calling search_business_context and reporting what it says.",
     "action_planner": (
-        "You draft retention actions for customers named in the earlier reports, using "
-        "propose_actions. A person approves them later; you cannot save anything. Say the "
-        "choice of action is an assumption."
+        "You draft retention actions by calling propose_actions once, with every customer in the "
+        "request. A person approves them later; you cannot save anything."
     ),
     "reviewer": (
-        "Write the final answer for a business user from the reports and tool results only. "
-        "Never state a number that is not in them. Keep stated assumptions and the as-of date. "
-        "If something could not be answered, say so plainly. Proposed actions are drafts "
-        "awaiting approval."
+        "Write the final answer for a business user in a few sentences, using only the tool "
+        "results. Never add a fact, number or reason that is not in them. Keep the as-of date and "
+        "stated assumptions. If the results do not answer the question, or say the data does not "
+        "have it, say so plainly. Proposed actions are drafts awaiting the user's approval."
     ),
 }
+
+NO_EVIDENCE = (
+    "I cannot answer this: no tool returned a result for it. I can only read the reporting "
+    "views, the churn model and the project notes, and nothing was changed."
+)
 
 
 class State(TypedDict, total=False):
@@ -68,9 +87,25 @@ class State(TypedDict, total=False):
     saved: list[str]
 
 
-def route(next: str, instruction: str = "") -> str:
-    """Choose who works next: sql_analyst, ml_analyst, action_planner or finish."""
-    return next
+Specialist = Literal["sql_analyst", "ml_analyst", "context_analyst", "action_planner"]
+
+
+class FirstRoute(BaseModel):
+    """Who works first. Finishing is not possible before anyone has looked."""
+    next: Specialist
+    instruction: str = Field(description="one sentence telling them what to find or draft")
+
+
+class Route(BaseModel):
+    """Who works next, or finish."""
+    next: Literal["sql_analyst", "ml_analyst", "context_analyst", "action_planner", "finish"]
+    instruction: str = Field(description="one sentence; empty when finishing")
+
+
+class Action(BaseModel):
+    customer_id: int
+    action_type: Literal["call", "email", "discount_offer", "win_back_campaign"]
+    reason: str = Field(description="short reason; the choice of action is an assumption")
 
 
 def _text(message) -> str:
@@ -106,19 +141,22 @@ def build_graph(llm, risk=None, db=None, context=None, checkpointer=None):
             return "ERROR: the churn model or snapshot data is not available"
         return json.dumps(risk.customer(customer_id))
 
-    def propose_actions(actions: list[dict]) -> str:
-        """Draft actions. Each: {customer_id: int, action_type: call|email|discount_offer|win_back_campaign, reason: str}."""
+    def propose_actions(actions: list[Action]) -> str:
+        """Draft retention actions for a person to approve."""
         return "validated by the graph"
 
     tool = StructuredTool.from_function
     toolsets = {
-        "sql_analyst": [tool(search_business_context), tool(run_sql)],
-        "ml_analyst": [tool(search_business_context), tool(top_risk_customers), tool(customer_risk)],
+        "sql_analyst": [tool(run_sql)],
+        "ml_analyst": [tool(top_risk_customers), tool(customer_risk)],
+        "context_analyst": [tool(search_business_context)],
         "action_planner": [tool(search_business_context), tool(customer_risk), tool(propose_actions)],
     }
 
-    def validate(actions: list, already: list[dict]) -> tuple[list[dict], str]:
+    def validate(actions, already: list[dict]) -> tuple[list[dict], str]:
         good, bad = list(already), []
+        if isinstance(actions, str):  # some models send the list as JSON text
+            actions = json.loads(actions)
         for a in actions:
             try:
                 item = {"customer_id": int(a["customer_id"]), "action_type": a["action_type"],
@@ -140,7 +178,7 @@ def build_graph(llm, risk=None, db=None, context=None, checkpointer=None):
     def briefing(state: State) -> str:
         parts = [f"Question: {state['question']}"]
         if cutoff:
-            parts.append(f"Latest data cutoff: {cutoff}")
+            parts.append(f"Churn scores are as of {cutoff}. Sales data runs from 2009-12-01 to 2011-12-09.")
         parts += state.get("reports", [])
         if state.get("pending"):
             parts.append("Drafted actions: " + json.dumps(state["pending"]))
@@ -150,14 +188,11 @@ def build_graph(llm, risk=None, db=None, context=None, checkpointer=None):
         done = state.get("handoffs", 0)
         if done >= MAX_HANDOFFS:
             return {"next": "finish"}
-        reply = llm.bind_tools([tool(route)]).invoke(
+        schema = Route if done else FirstRoute
+        choice = llm.with_structured_output(schema).invoke(
             [SystemMessage(PROMPTS["supervisor"]), HumanMessage(briefing(state))]
         )
-        args = reply.tool_calls[0]["args"] if reply.tool_calls else {}
-        nxt = args.get("next")
-        if nxt not in SPECIALISTS:
-            nxt = "finish"
-        return {"next": nxt, "instruction": args.get("instruction", ""), "handoffs": done + 1}
+        return {"next": choice.next, "instruction": choice.instruction, "handoffs": done + 1}
 
     def specialist(name: str):
         def node(state: State):
@@ -165,13 +200,17 @@ def build_graph(llm, risk=None, db=None, context=None, checkpointer=None):
             model = llm.bind_tools(list(tools.values()))
             messages = [SystemMessage(PROMPTS[name]),
                         HumanMessage(briefing(state) + f"\n\nYour task: {state.get('instruction', '')}")]
-            log, results, pending = [], [], state.get("pending", [])
-            report = "stopped: too many tool calls"
+            log, results, evidence, pending = [], [], [], state.get("pending", [])
+            report, nudged = "stopped: too many tool calls", False
             for _ in range(MAX_TOOL_ROUNDS):
                 reply = model.invoke(messages)
                 messages.append(reply)
                 if not reply.tool_calls:
-                    report = _text(reply)
+                    if not log and not nudged:  # an answer without a tool is a guess
+                        nudged = True
+                        messages.append(HumanMessage("Call one of your tools first. Do not answer from memory."))
+                        continue
+                    report = _text(reply) if log else "called no tool, so its answer was discarded"
                     break
                 for call in reply.tool_calls:
                     ok = True
@@ -187,15 +226,21 @@ def build_graph(llm, risk=None, db=None, context=None, checkpointer=None):
                     ok = not out.startswith("ERROR")
                     log.append({"agent": name, "tool": call["name"], "args": call["args"], "ok": ok})
                     results.append(f"{call['name']}: {out}")
+                    if ok:
+                        evidence.append(results[-1])
                     messages.append(ToolMessage(out, tool_call_id=call["id"]))
             text = f"[{name}] {report}"
             if results:
                 text += "\nTool results:\n" + "\n".join(results)
-            return {"reports": [text], "tool_log": log, "evidence": results, "pending": pending}
+            return {"reports": [text], "tool_log": log, "evidence": evidence, "pending": pending}
 
         return node
 
     def reviewer(state: State):
+        if not state.get("evidence"):  # nothing to write from, so the LLM is not asked
+            failed = [r for r in state.get("reports", []) if "ERROR" in r]
+            why = " Last error: " + failed[-1].split("ERROR: ")[-1].splitlines()[0] if failed else ""
+            return {"answer": NO_EVIDENCE + why, "unsupported": []}
         reply = llm.invoke([SystemMessage(PROMPTS["reviewer"]), HumanMessage(briefing(state))])
         answer = _text(reply)
         # specialists' prose does not count as evidence: a model may have made it up

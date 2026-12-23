@@ -43,7 +43,8 @@ def make_parts():
         from langchain_ollama import ChatOllama
 
         llm = ChatOllama(model=os.environ.get("INSIGHTOS_LLM_MODEL", DEFAULT_LOCAL_MODEL),
-                         temperature=0, num_ctx=16384, num_predict=1024)
+                         temperature=0, num_ctx=16384, num_predict=1024,
+                         reasoning=False if "qwen3" in os.environ.get("INSIGHTOS_LLM_MODEL", "") else None)
     elif provider == "groq":
         if not os.environ.get("GROQ_API_KEY"):
             raise SystemExit("GROQ_API_KEY is not set. Put it in .env (git-ignored), or set "
