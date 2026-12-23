@@ -1,38 +1,139 @@
 # InsightOS
 
-An e-commerce analytics project built end to end: data cleaning, churn model,
-customer segmentation, revenue forecast, SQL Server star schema with Power BI,
-a prediction API, drift monitoring, and a multi-agent LangGraph assistant.
+Which customers of an online retailer are about to stop buying, and what is the
+business earning from them? InsightOS answers that from two years of raw
+transactions: data cleaning, a churn model, customer segments, a revenue
+forecast, a SQL Server star schema and a prediction API.
 
-**Status: early. Done so far: repo skeleton, data cleaning, and churn features and labels.** Each module is added as
-its own reviewed pull request, and this README is updated only when a module
-actually works.
+## Status
 
-## How this was built
+| Part | State |
+| --- | --- |
+| Data cleaning, churn features and labels | Built |
+| Churn model, RFM segments, revenue forecast, SHAP, MLflow | Built |
+| SQL Server star schema, views, data-quality checks | Built, tested in CI on SQL Server 2022 |
+| Power BI model spec and DAX measures | Written, not yet run in Power BI (no `.pbix` or screenshots yet) |
+| FastAPI service and Docker image | Built, smoke-tested in CI |
+| Drift monitoring | Planned |
+| LangGraph assistant with a read-only SQL guard and human approval | Planned |
 
-Built with AI coding agents (Claude) under my direction. I review, run and
-merge each pull request, and I can explain every module.
+## How it fits together
 
-## Dataset
+```mermaid
+flowchart LR
+    A[UCI Online Retail II] --> B[Cleaning]
+    B --> C[Churn snapshots]
+    C --> D[Churn model]
+    C --> E[RFM segments]
+    B --> F[Revenue forecast]
+    D --> G[FastAPI: predict, explain]
+    B --> H[(SQL Server star schema)]
+    D --> H
+    E --> H
+    H -.-> I[Power BI: spec written]
+```
 
-UCI Online Retail II. See [docs/data-contract.md](docs/data-contract.md).
+## Results
+
+All numbers come from the files in [reports/](reports) and
+[models/metrics_v1.json](models/metrics_v1.json).
+
+**Data.** 1,067,371 raw rows become 1,003,434 sales rows, 5,852 customers and
+39,516 invoices. Duplicates, cancellations, fee lines and invalid rows are
+counted separately, and the counts add back up to the input.
+
+**Churn** means no purchase in the 90 days after a cutoff date. Features use only
+data from before the cutoff. The model is chosen on earlier time windows and
+then scored once on the latest one (5,256 customers).
+
+| | Precision | Recall | F1 | ROC-AUC | PR-AUC |
+| --- | --- | --- | --- | --- | --- |
+| Logistic regression | 0.736 | 0.810 | 0.771 | 0.795 | 0.816 |
+| Baseline: no purchase in the last 90 days | 0.710 | 0.801 | 0.753 | 0.762 | 0.799 |
+
+The gain over the simple rule is modest: a better-ranked call list, not a
+breakthrough. Details are in the [model card](models/model_card.md).
+
+**Segments** (KMeans on recency, frequency and spend):
+
+| Segment | Share of customers | Churned in the next 90 days |
+| --- | --- | --- |
+| Champions | 17% | 15% |
+| Loyal | 31% | 49% |
+| Needs attention | 20% | 62% |
+| Hibernating | 32% | 81% |
+
+**Forecast.** Over seven rolling start months, three months ahead, "same month
+last year" had a mean error (MAPE) of 10.1%. It beat a growth-adjusted version
+(12.3%) and ARIMA(1,0,0) (15.9%), so it is the method used.
+
+**SQL.** 13 control totals, including row counts and revenue, match between
+Python and SQL Server.
+
+## Run it
+
+Needs Python 3.13. Run these from the repo root.
 
 ```bash
-python scripts/download_data.py
-pip install -r requirements.txt
+pip install -r requirements-api.txt -r requirements.txt   # API pins first: the model and the container must match
+pip install -e .
+python scripts/download_data.py                           # UCI Online Retail II
 python -m insightos.cleaning --input data/raw/online_retail_II.xlsx
 python -m insightos.features
+python -m insightos.models.churn                          # trains, saves and logs to MLflow
+python -m insightos.models.segments
+python -m insightos.models.forecast
+python -m insightos.models.explain
 pytest
 ```
 
-## Planned modules
+**API**
 
-1. Data cleaning, features and churn labels (done)
-2. ML engine: churn, segmentation, forecasting, SHAP, MLflow
-3. SQL Server star schema and Power BI model
-4. FastAPI service and Docker
-5. Drift monitoring
-6. Multi-agent LangGraph assistant with a read-only SQL guard
+```bash
+uvicorn insightos.api.main:app
+```
+
+Open http://127.0.0.1:8000/docs to try `/health`, `/predict` and `/explain`.
+Sample requests are in [examples/](examples).
+
+**Docker** (after training, since the model file is not in Git)
+
+```bash
+docker build -t insightos-api .
+docker run --rm -p 8000:8000 insightos-api
+```
+
+**SQL Server**
+
+```bash
+python -m insightos.export_sql
+bash scripts/sql_server_check.sh    # Linux with Docker: builds the database and runs the checks
+```
+
+On Windows, run [sql/run_all.sql](sql/run_all.sql) in SSMS; the steps are at the
+top of that file.
+
+## Read more
+
+- [Data contract](docs/data-contract.md): columns, cleaning rules, churn definition
+- [ML engine](docs/module2-ml-engine.md)
+- [SQL Server and Power BI](docs/module3-sql-powerbi.md)
+- [API and Docker](docs/module4-api.md)
+- [Power BI model spec](docs/powerbi/model-spec.md) and [DAX measures](docs/powerbi/measures.md)
+
+## Limits
+
+- The model is tested on one window, in the pre-Christmas peak.
+- Two years of data, with no marketing spend or demographics. None are invented.
+- A churn score says who is likely to leave, not which action will keep them.
+- Sales later reversed by a cancellation still count in the churn features.
+- 22.8% of raw rows have no Customer ID, so customer models cannot use them.
+- The API has no authentication or rate limits, and it is not deployed.
+
+## How this was built
+
+Built with AI coding agents (Claude) under my direction. I review and merge each
+pull request.
 
 ## Secrets
 
