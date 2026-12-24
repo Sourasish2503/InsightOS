@@ -38,7 +38,7 @@ jobs:
       - name: Install the API pins first, then the training-only packages
         run: |
           pip install -r requirements-api.txt
-          pip install pyarrow openpyxl statsmodels shap matplotlib pytest httpx
+          pip install pyarrow openpyxl statsmodels shap matplotlib mlflow pytest httpx
           pip install -e . --no-deps
           python -c "import sklearn; print('scikit-learn', sklearn.__version__)"
 

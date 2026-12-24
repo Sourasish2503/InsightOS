@@ -35,3 +35,6 @@ mlruns/
 
 # CSV export for SQL Server (python -m insightos.export_sql)
 data/export/
+
+# Written by pip install -e .
+*.egg-info/
