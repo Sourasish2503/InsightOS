@@ -6,3 +6,4 @@ rpt.vw_customer_risk: customer_id, cutoff_date, churn_probability, risk_band, se
 rpt.vw_segment_summary: segment, customers, avg_churn_probability, high_risk_customers, actual_churn_rate
 rpt.vw_risk_band_summary: risk_band, customers, min_probability, max_probability, actual_churn_rate
 revenue is gross (every sale as invoiced); net_revenue subtracts cancellations.
+Money is in pounds sterling (GBP).

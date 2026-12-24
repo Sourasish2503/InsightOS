@@ -52,7 +52,8 @@ PROMPTS = {
     ),
     "ml_analyst": (
         "You answer churn questions by calling the model tools. For one customer call "
-        "customer_risk. For rankings or band counts call top_risk_customers."
+        "customer_risk. For rankings or band counts call top_risk_customers. Report the scores "
+        "only: suggesting actions is the action planner's job."
     ),
     "context_analyst": "You answer by calling search_business_context and reporting what it says.",
     "action_planner": (
@@ -63,7 +64,8 @@ PROMPTS = {
         "Write the final answer for a business user in a few sentences, using only the tool "
         "results. Never add a fact, number or reason that is not in them. Keep the as-of date and "
         "stated assumptions. If the results do not answer the question, or say the data does not "
-        "have it, say so plainly. Proposed actions are drafts awaiting the user's approval."
+        "have it, say so plainly. Drafted actions, when listed, are awaiting the user's approval. "
+        "Never suggest actions of your own. Money is in pounds sterling (£)."
     ),
 }
 
@@ -78,6 +80,8 @@ class State(TypedDict, total=False):
     next: str
     instruction: str
     handoffs: int
+    wants_actions: bool  # the user asked for drafts
+    planned: bool  # the planner has had its turn
     reports: Annotated[list[str], operator.add]
     tool_log: Annotated[list[dict], operator.add]
     evidence: Annotated[list[str], operator.add]  # raw tool results only
@@ -94,6 +98,9 @@ class FirstRoute(BaseModel):
     """Who works first. Finishing is not possible before anyone has looked."""
     next: Specialist
     instruction: str = Field(description="one sentence telling them what to find or draft")
+    wants_actions: bool = Field(default=False, description=(
+        "true only if the user asks to draft, propose or save a customer action such as an "
+        "offer, call, email or campaign; false for questions"))
 
 
 class Route(BaseModel):
@@ -192,7 +199,16 @@ def build_graph(llm, risk=None, db=None, context=None, checkpointer=None):
         choice = llm.with_structured_output(schema).invoke(
             [SystemMessage(PROMPTS["supervisor"]), HumanMessage(briefing(state))]
         )
-        return {"next": choice.next, "instruction": choice.instruction, "handoffs": done + 1}
+        update = {"next": choice.next, "instruction": choice.instruction, "handoffs": done + 1}
+        if not done:
+            update["wants_actions"] = choice.wants_actions
+        elif choice.next == "finish" and state.get("wants_actions") and not state.get("planned"):
+            # action ideas written as prose are not drafts: nobody could approve them
+            update |= {"next": "action_planner", "instruction": (
+                "Draft the actions the user asked for, using the customer ids in the reports.")}
+        if update["next"] == "action_planner":
+            update["planned"] = True
+        return update
 
     def specialist(name: str):
         def node(state: State):

@@ -140,6 +140,42 @@ def test_nothing_is_saved_without_a_clear_approval(decision):
     assert db.saved == []
 
 
+def asked_then_finished(wants_actions, *rest):
+    llm = Scripted(
+        {**route("ml_analyst"), "wants_actions": wants_actions},
+        call("customer_risk", customer_id=1),
+        AIMessage("Customer 1 is high risk. Idea: call them."),
+        route("finish"),
+        *rest,
+    )
+    risk = FakeRisk()
+    risk.customer = lambda cid: {"customer_id": cid, "risk_band": "High"}
+    graph = build_graph(llm, risk, FakeDB(), checkpointer=MemorySaver())
+    return graph.invoke({"question": "q"}, {"configurable": {"thread_id": "t"}})
+
+
+def test_action_ideas_in_prose_do_not_replace_drafts():
+    out = asked_then_finished(
+        True,
+        call("propose_actions", actions=[{"customer_id": 1, "action_type": "call", "reason": "assumption"}]),
+        AIMessage("drafted"),
+        route("finish"),
+        AIMessage("one draft awaits approval"),
+    )
+    assert [a["action_type"] for a in out["__interrupt__"][0].value["actions"]] == ["call"]
+
+
+def test_the_planner_is_not_forced_on_a_plain_question():
+    out = asked_then_finished(False, AIMessage("customer 1 is high risk"))
+    assert "__interrupt__" not in out and out["answer"] == "customer 1 is high risk"
+
+
+def test_a_planner_that_drafts_nothing_is_not_called_forever():
+    out = asked_then_finished(
+        True, AIMessage("cannot"), AIMessage("cannot"), route("finish"), AIMessage("nothing was drafted"))
+    assert "__interrupt__" not in out and out["answer"] == "nothing was drafted"
+
+
 def test_refused_sql_is_reported_and_the_llm_cannot_make_up_an_answer():
     llm = Scripted(
         route("sql_analyst"),

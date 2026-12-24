@@ -14,7 +14,7 @@ from insightos.features import FEATURE_COLUMNS
 
 REVENUE_ASSUMPTION = (
     "revenue_at_risk is an estimate, not a model output: churn probability x the "
-    "customer's average 90-day spend over their history"
+    "customer's average 90-day spend over their history; money is in pounds sterling"
 )
 
 
