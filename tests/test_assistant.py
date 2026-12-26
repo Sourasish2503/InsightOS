@@ -226,8 +226,9 @@ def test_refused_sql_is_reported_and_the_llm_cannot_make_up_an_answer():
 
 
 def test_supervisor_cannot_finish_before_anyone_has_looked():
-    with pytest.raises(ValueError):
-        build_graph(Scripted(route("finish")), FakeRisk()).invoke({"question": "q"})
+    # "finish" is not a valid first route: it is asked again, then ends with no answer
+    out = build_graph(Scripted(route("finish"), route("finish")), FakeRisk()).invoke({"question": "q"})
+    assert out["answer"].startswith("I cannot answer this") and not out.get("tool_log")
 
 
 def test_an_answer_without_a_tool_is_discarded():
