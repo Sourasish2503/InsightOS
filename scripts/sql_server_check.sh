@@ -26,15 +26,19 @@ if [[ ! -f "${REPO_DIR}/data/export/sales.csv" ]]; then
   exit 1
 fi
 
-SA_PASSWORD="Ins-$(openssl rand -hex 12)-9a!"
+# KEEP_CONTAINER=1 leaves the database running on 127.0.0.1:1433 for later
+# steps; the caller then supplies SA_PASSWORD.
+SA_PASSWORD="${SA_PASSWORD:-Ins-$(openssl rand -hex 12)-9a!}"
+PORT_ARGS=()
+if [[ "${KEEP_CONTAINER:-0}" == "1" ]]; then PORT_ARGS=(-p 127.0.0.1:1433:1433); fi
 if [[ -n "${GITHUB_ACTIONS:-}" ]]; then echo "::add-mask::${SA_PASSWORD}"; fi
 
 cleanup() { docker rm -f "${CONTAINER}" >/dev/null 2>&1 || true; }
-trap cleanup EXIT
+if [[ "${KEEP_CONTAINER:-0}" != "1" ]]; then trap cleanup EXIT; fi
 cleanup
 
 echo "== starting ${IMAGE}"
-docker run -d --name "${CONTAINER}" \
+docker run -d --name "${CONTAINER}" "${PORT_ARGS[@]}" \
   -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD="${SA_PASSWORD}" -e MSSQL_PID=Developer \
   -v "${REPO_DIR}:/repo:ro" \
   "${IMAGE}" >/dev/null

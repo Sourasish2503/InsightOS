@@ -1,0 +1,63 @@
+name: Assistant evaluation with a local LLM
+
+# Runs the evaluation with open models served by Ollama on the CI machine.
+# No API key. Slow, because there is no GPU.
+on:
+  push:
+    paths:
+      - "src/insightos/assistant/**"
+      - "evaluation/**"
+      - ".github/workflows/assistant-local-llm.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: local-llm-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        model: ["qwen2.5:7b", "qwen3:8b"]
+    env:
+      INSIGHTOS_LLM_PROVIDER: ollama
+      INSIGHTOS_LLM_MODEL: ${{ matrix.model }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/assistant-setup
+
+      - name: Start the model
+        run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:11434/api/version && break; sleep 2; done
+          ollama pull "$INSIGHTOS_LLM_MODEL"
+          pip install "langchain-ollama>=1.0,<2"
+
+      - name: Evaluate
+        run: python -m insightos.assistant.evaluate --pause 0
+
+      # questions never used for tuning; run once the code is settled
+      - name: Evaluate on the held-out questions
+        if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[holdout]')
+        run: python -m insightos.assistant.evaluate --pause 0 --questions evaluation/holdout.json --report reports/assistant_holdout.json
+
+      - name: Print the answers
+        if: always()
+        run: cat reports/assistant_*.json
+
+      - name: Name the artifact
+        if: always()
+        run: echo "NAME=local-eval-${INSIGHTOS_LLM_MODEL//:/-}" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ env.NAME }}
+          path: reports/assistant_*.json
+          if-no-files-found: ignore
