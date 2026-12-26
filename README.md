@@ -3,7 +3,7 @@
 Which customers of an online retailer are about to stop buying, and what is the
 business earning from them? InsightOS answers that from two years of raw
 transactions: data cleaning, a churn model, customer segments, a revenue
-forecast, a SQL Server star schema and a prediction API.
+forecast, a SQL Server star schema, a prediction API and an AI assistant.
 
 **Reading for a role?** [Data analyst](docs/roles/data-analyst.md) ·
 [Data scientist](docs/roles/data-scientist.md) ·
@@ -20,7 +20,7 @@ forecast, a SQL Server star schema and a prediction API.
 | Power BI model spec and DAX measures | Written, not yet run in Power BI (no `.pbix` or screenshots yet) |
 | FastAPI service and Docker image | Built, smoke-tested in CI |
 | Drift monitoring (PSI, KS, alerts) | Built |
-| LangGraph assistant with a read-only SQL guard and human approval | Built, tested with a stand-in model; not yet evaluated with a real LLM |
+| LangGraph assistant with a read-only SQL guard and human approval | Built; passed 21 of 22 evaluation questions with a real LLM ([details](docs/module6-assistant.md#evaluation)) |
 
 ## How it fits together
 
@@ -38,6 +38,8 @@ flowchart LR
     D --> H
     E --> H
     H -.-> I[Power BI: spec written]
+    H --> K[LangGraph assistant]
+    D --> K
 ```
 
 ## Tech stack
@@ -48,6 +50,7 @@ flowchart LR
 | Models | scikit-learn, statsmodels, SHAP, MLflow |
 | Warehouse | SQL Server 2022, T-SQL |
 | Service | FastAPI, Pydantic, Docker |
+| Assistant | LangGraph, Groq (`openai/gpt-oss-120b`), sqlglot |
 | Monitoring | PSI and KS statistics, written from scratch |
 | Tests | pytest, GitHub Actions |
 
@@ -88,6 +91,11 @@ last year" had a mean error (MAPE) of 10.1%. It beat a growth-adjusted version
 **Drift.** Compared with the training rows, the latest snapshot alerts on
 `recency_days` (PSI 0.317), mostly because long-quiet customers pile up as the
 history grows. See [drift monitoring](docs/module5-drift.md).
+
+**Assistant.** With `openai/gpt-oss-120b`, 21 of 22 evaluation questions passed
+(refusing everything would pass 5). The checks look for expected words, tool use and
+drafts, and the same questions were used while fixing faults, so this is not a score
+on unseen questions.
 
 **SQL.** 13 control totals, including row counts and revenue, match between
 Python and SQL Server.
