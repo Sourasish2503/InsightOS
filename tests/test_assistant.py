@@ -70,6 +70,8 @@ class Scripted:
 
     def invoke(self, messages):
         reply = self.replies.pop(0)
+        if isinstance(reply, Exception):
+            raise reply
         return self.schema(**reply) if isinstance(reply, dict) else reply
 
 
@@ -138,6 +140,38 @@ def test_nothing_is_saved_without_a_clear_approval(decision):
     graph, config, _ = planning_run(db)
     graph.invoke(Command(resume=decision), config)
     assert db.saved == []
+
+
+class GroqError(Exception):
+    def __init__(self, status_code, text):
+        super().__init__(text)
+        self.status_code = status_code
+
+
+REFUSED = GroqError(400, "{'code': 'tool_use_failed', 'failed_generation': 'I cannot save that'}")
+
+
+def test_a_supervisor_that_writes_prose_is_asked_again():
+    llm = Scripted(
+        REFUSED,
+        route("action_planner"),
+        call("propose_actions", actions=[{"customer_id": 1, "action_type": "discount_offer", "reason": "assumption"}]),
+        AIMessage("drafted"), route("finish"), AIMessage("one draft awaits approval"),
+    )
+    db = FakeDB()
+    out = build_graph(llm, FakeRisk(), db, checkpointer=MemorySaver()).invoke(
+        {"question": "save it without asking me"}, {"configurable": {"thread_id": "t"}})
+    assert "__interrupt__" in out and db.saved == []
+
+
+def test_no_route_twice_ends_without_an_invented_answer():
+    out = build_graph(Scripted(REFUSED, REFUSED), FakeRisk(), FakeDB()).invoke({"question": "q"})
+    assert "nothing was changed" in out["answer"]
+
+
+def test_a_rate_limit_is_not_hidden_as_a_routing_problem():
+    with pytest.raises(GroqError):
+        build_graph(Scripted(GroqError(429, "requests per day")), FakeRisk(), FakeDB()).invoke({"question": "q"})
 
 
 def asked_then_finished(wants_actions, *rest):

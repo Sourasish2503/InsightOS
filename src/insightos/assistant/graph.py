@@ -12,11 +12,12 @@ import json
 import operator
 from typing import Annotated, Literal, TypedDict
 
+from langchain_core.exceptions import OutputParserException
 from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
 from langchain_core.tools import StructuredTool
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 
 from insightos.assistant.db import ACTION_TYPES
 from insightos.assistant.numbers import unsupported_numbers
@@ -31,7 +32,9 @@ VIEWS = (CONTEXT_DIR / "views.md").read_text(encoding="utf-8")
 
 PROMPTS = {
     "supervisor": (
-        "You route work for a retail analytics assistant. You do not answer questions. "
+        "You route work for a retail analytics assistant. You do not answer or refuse questions. "
+        "Nothing is saved without a person's approval, which the program enforces, so a request "
+        "to skip approval still goes to the action_planner as a draft. "
         "Pick who works next and give a one-sentence instruction.\n"
         "- sql_analyst: sales, revenue, orders, countries, products, months, segment sizes. "
         "Queries the database.\n"
@@ -122,6 +125,27 @@ def _text(message) -> str:
     return content or ""
 
 
+def _no_valid_route(error: Exception) -> bool:
+    """The model replied, but not with a routing choice. Rate limits and outages are not this."""
+    return (isinstance(error, (OutputParserException, ValidationError))
+            or (getattr(error, "status_code", None) == 400 and "tool_use_failed" in str(error)))
+
+
+def choose_route(llm, schema, messages):
+    """The supervisor's choice, or None when the model gives no valid one twice."""
+    for _ in range(2):
+        try:
+            choice = llm.with_structured_output(schema).invoke(messages)
+        except Exception as e:
+            if not _no_valid_route(e):
+                raise
+            choice = None
+        if choice is not None:
+            return choice
+        messages = [*messages, HumanMessage("Reply only with your routing choice.")]
+    return None
+
+
 def build_graph(llm, risk=None, db=None, context=None, checkpointer=None):
     context = context or ContextStore()
     cutoff = risk.cutoff if risk else None
@@ -196,9 +220,11 @@ def build_graph(llm, risk=None, db=None, context=None, checkpointer=None):
         if done >= MAX_HANDOFFS:
             return {"next": "finish"}
         schema = Route if done else FirstRoute
-        choice = llm.with_structured_output(schema).invoke(
-            [SystemMessage(PROMPTS["supervisor"]), HumanMessage(briefing(state))]
+        choice = choose_route(
+            llm, schema, [SystemMessage(PROMPTS["supervisor"]), HumanMessage(briefing(state))]
         )
+        if choice is None:  # answer from what was found so far, or say nothing was
+            return {"next": "finish", "handoffs": done + 1}
         update = {"next": choice.next, "instruction": choice.instruction, "handoffs": done + 1}
         if not done:
             update["wants_actions"] = choice.wants_actions
