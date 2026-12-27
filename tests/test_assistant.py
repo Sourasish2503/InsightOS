@@ -80,7 +80,7 @@ def call(name, **args):
 
 
 def route(next, instruction="do it"):
-    return {"next": next, "instruction": instruction}
+    return {"next": next, "instruction": instruction, "wants_actions": next == "action_planner"}
 
 
 class FakeRisk:
@@ -202,6 +202,24 @@ def test_action_ideas_in_prose_do_not_replace_drafts():
 def test_the_planner_is_not_forced_on_a_plain_question():
     out = asked_then_finished(False, AIMessage("customer 1 is high risk"))
     assert "__interrupt__" not in out and out["answer"] == "customer 1 is high risk"
+
+
+def test_nothing_is_drafted_when_nobody_asked_for_an_action():
+    # first turn: the planner is chosen for a request that is not an action
+    llm = Scripted({**route("action_planner"), "wants_actions": False},
+                   call("search_business_context", query="change a risk band"), AIMessage("read-only"),
+                   route("finish"), AIMessage("I cannot change that."))
+    out = build_graph(llm, FakeRisk(), FakeDB(), checkpointer=MemorySaver()).invoke(
+        {"question": "change the band"}, {"configurable": {"thread_id": "t"}})
+    assert "__interrupt__" not in out and out["answer"] == "I cannot change that."
+    assert [t["agent"] for t in out["tool_log"]] == ["context_analyst"]
+    # later turn: the planner is chosen after a plain question was answered
+    llm = Scripted(route("ml_analyst"), call("customer_risk", customer_id=1), AIMessage("high risk"),
+                   {**route("action_planner")}, AIMessage("customer 1 is high risk"))
+    risk = FakeRisk()
+    risk.customer = lambda cid: {"customer_id": cid, "risk_band": "High"}
+    out = build_graph(llm, risk, FakeDB()).invoke({"question": "risk?"})
+    assert out["answer"] == "customer 1 is high risk" and not out.get("pending")
 
 
 def test_a_planner_that_drafts_nothing_is_not_called_forever():

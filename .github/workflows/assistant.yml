@@ -22,7 +22,7 @@ on:
       questions:
         description: "Which questions: the main set, or the held-out set never used for tuning"
         type: choice
-        options: [questions, holdout]
+        options: [questions, holdout, holdout2]
         default: questions
 
 permissions:

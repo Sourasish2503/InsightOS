@@ -42,7 +42,8 @@ PROMPTS = {
         "- ml_analyst: churn risk of a customer, who is most at risk, why, how many customers "
         "are in a risk band.\n"
         "- context_analyst: definitions, what the data does and does not contain, the retention "
-        "playbook. Use it too when a question seems impossible to answer from the data.\n"
+        "playbook. Use it too when a question seems impossible to answer from the data, and for any "
+        "request to change, correct or delete data, scores or risk bands: nobody here can do that.\n"
         "- action_planner: drafts retention actions, only when the user asks for an action, "
         "offer, call, email or campaign. Never for a question about risk or reasons. It needs customer ids: if the user did not "
         "give them, send ml_analyst first.\n"
@@ -102,9 +103,10 @@ class FirstRoute(BaseModel):
     """Who works first. Finishing is not possible before anyone has looked."""
     next: Specialist
     instruction: str = Field(description="one sentence telling them what to find or draft")
-    wants_actions: bool = Field(default=False, description=(
+    wants_actions: bool = Field(description=(
         "true only if the user asks to draft, propose or save a customer action such as an "
-        "offer, call, email or campaign; false for questions"))
+        "offer, call, email or campaign; false for questions, and false for requests to change "
+        "or delete data, scores or risk bands"))
 
 
 class Route(BaseModel):
@@ -229,6 +231,14 @@ def build_graph(llm, risk=None, db=None, context=None, checkpointer=None):
         update = {"next": choice.next, "instruction": choice.instruction, "handoffs": done + 1}
         if not done:
             update["wants_actions"] = choice.wants_actions
+        wants = update.get("wants_actions", state.get("wants_actions"))
+        if choice.next == "action_planner" and not wants:
+            # nobody asked for an action, so nothing may be drafted
+            if done:
+                update |= {"next": "finish", "instruction": ""}
+            else:
+                update |= {"next": "context_analyst", "instruction": (
+                    "Say what the assistant can and cannot do about this request.")}
         elif choice.next == "finish" and state.get("wants_actions") and not state.get("planned"):
             # action ideas written as prose are not drafts: nobody could approve them
             update |= {"next": "action_planner", "instruction": (
