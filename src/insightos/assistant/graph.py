@@ -27,6 +27,7 @@ SPECIALISTS = ("sql_analyst", "ml_analyst", "context_analyst", "action_planner")
 MAX_HANDOFFS = 5
 MAX_TOOL_ROUNDS = 4
 MAX_ACTIONS = 10
+SALES_PERIOD = "Sales data runs from 2009-12-01 to 2011-12-09."
 
 VIEWS = (CONTEXT_DIR / "views.md").read_text(encoding="utf-8")
 
@@ -209,7 +210,7 @@ def build_graph(llm, risk=None, db=None, context=None, checkpointer=None):
     def briefing(state: State) -> str:
         parts = [f"Question: {state['question']}"]
         if cutoff:
-            parts.append(f"Churn scores are as of {cutoff}. Sales data runs from 2009-12-01 to 2011-12-09.")
+            parts.append(f"Churn scores are as of {cutoff}. {SALES_PERIOD}")
         parts += state.get("reports", [])
         if state.get("pending"):
             parts.append("Drafted actions: " + json.dumps(state["pending"]))
@@ -286,7 +287,7 @@ def build_graph(llm, risk=None, db=None, context=None, checkpointer=None):
         reply = llm.invoke([SystemMessage(PROMPTS["reviewer"]), HumanMessage(briefing(state))])
         answer = _text(reply)
         # specialists' prose does not count as evidence: a model may have made it up
-        evidence = "\n".join([state["question"], cutoff or "", *state.get("evidence", []),
+        evidence = "\n".join([state["question"], cutoff or "", SALES_PERIOD, *state.get("evidence", []),
                               json.dumps(state.get("pending", []))])
         missing = unsupported_numbers(answer, evidence)
         if missing:

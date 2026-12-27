@@ -251,6 +251,7 @@ def test_risk_table_never_exposes_the_outcome():
 
     class Service:
         can_explain = False
+        threshold, medium_min = 0.6451, 0.3226
         def predict(self, rows):
             assert all("churned" not in r for r in rows)
             return [0.9] * len(rows)
@@ -260,7 +261,10 @@ def test_risk_table_never_exposes_the_outcome():
     row = {c: 1.0 for c in FEATURE_COLUMNS} | {"customer_id": 1, "cutoff": pd.Timestamp("2011-09-10"), "churned": 1}
     table = RiskTable(Service(), pd.DataFrame([row]))
     assert "churned" not in table.rows.columns
-    assert table.top(5)["customers"][0]["customer_id"] == 1
+    top = table.top(5)
+    assert top["customers"][0]["customer_id"] == 1
+    # without the limits a model took the lowest listed score as the start of the band
+    assert top["band_limits"]["High"] == "probability 0.645 and above"
     assert table.customer(99)["found"] is False
 
 
@@ -321,3 +325,11 @@ def test_made_up_number_is_flagged_even_if_a_specialist_said_it():
     out = build_graph(llm, FakeRisk(), FakeDB()).invoke({"question": "revenue?"})
     assert out["unsupported"] == ["5555"]
     assert "not found in the tool results: 5555" in out["answer"]
+
+
+def test_quoting_the_period_of_the_data_raises_no_warning():
+    llm = Scripted(route("sql_analyst"), call("run_sql", query="select revenue from rpt.vw_country_sales"),
+                   AIMessage("done"), route("finish"),
+                   AIMessage("Based on sales from 2009\u201112\u201101 to 2011\u201112\u201109."))
+    out = build_graph(llm, FakeRisk(), FakeDB()).invoke({"question": "revenue?"})
+    assert out["unsupported"] == []
