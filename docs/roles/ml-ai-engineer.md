@@ -12,7 +12,7 @@ software can rely on?
 | Drift monitoring with alerts | [Module 5](../module5-drift.md) |
 | Experiment tracking with MLflow | [churn.py](../../src/insightos/models/churn.py) |
 | Multi-agent assistant (LangGraph) with a SQL guard and human approval | [Module 6](../module6-assistant.md), [graph.py](../../src/insightos/assistant/graph.py) |
-| LLM evaluation: 21 of 22 questions passed | [evaluate.py](../../src/insightos/assistant/evaluate.py), [results and caveats](../module6-assistant.md#evaluation) |
+| LLM evaluation: 10 of 12 unseen questions passed, 21 of 22 used while fixing faults | [evaluate.py](../../src/insightos/assistant/evaluate.py), [results and caveats](../module6-assistant.md#evaluation) |
 
 ## Engineering choices
 
@@ -27,11 +27,10 @@ software can rely on?
   exact formula, and a test compares them with the SHAP library.
 - **Drift is measured on inputs and on scores.** The latest snapshot raises an
   alert on `recency_days` (PSI 0.317).
-
 - **The assistant cannot write by itself.** Agents only read. Saving is a separate step
   that runs after a person approves.
 
 ## Not claimed
 
-Not deployed to a cloud service. No authentication, rate limits, load testing,
+Neither the API nor the assistant is deployed to a cloud service. No authentication, rate limits, load testing,
 automatic retraining or alert notifications.

@@ -4,7 +4,7 @@ A SQL Server star schema loaded from the Python outputs, with data-quality check
 that fail the load if Python and SQL disagree, plus the Power BI model and DAX.
 
 **Tested:** every SQL script, on SQL Server 2022 in GitHub Actions, twice per run.
-**Not yet tested:** the Power BI report and DAX (built by hand in Power BI Desktop).
+**Next:** the Power BI report, built by hand in Power BI Desktop. The DAX has not been run yet.
 
 ## Run it
 
@@ -78,12 +78,12 @@ stg (text, reloaded each run)  ->  core (star schema)  ->  rpt (views)  ->  Powe
 | Dec 2011 has only 9 days of data | The view showed year-on-year growth of −20.8% | Growth left blank for incomplete months; Power BI's `Revenue LY` compares the same days |
 | Some orders were cancelled minutes after being placed | 80,995 paper craft birdies ranked #4 on revenue, with £0 net | Gross and net revenue side by side; net rank puts it at #4,882 |
 
-## Open issue for Module 1
+## Known limit: reversed orders
 
 Cleaning keeps sales and their cancellations as separate rows, so a reversed order still
 counts in the churn features. Customer 12346 is a "Champion" mainly because of a £77,184 order
 cancelled 16 minutes later. Removing exactly reversed pairs before building features would
-change Module 1 and 2 results, so it is left as a separate decision.
+change Module 1 and 2 results. It was left as it is and listed as a limit.
 
 ## Interview points
 

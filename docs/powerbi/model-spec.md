@@ -53,8 +53,9 @@ code would fail with "duplicate values".
 | Customer[first_purchase_date_key] | Date[date_key] | **No** | Single | Used only by `New Customers` through USERELATIONSHIP |
 | Customer Risk[customer_id] | Customer[customer_id] | Yes | **Both**, one-to-one | A risk-band slicer then also filters Sales |
 
-Why the first-purchase relationship is inactive: Date already reaches Customer through Sales,
-so a second active path would be ambiguous and Power BI would refuse it.
+Why the first-purchase relationship is inactive: Date already filters Sales directly. If it also
+filtered Customer, Date would reach Sales by two paths (Date > Sales and Date > Customer > Sales),
+which is ambiguous, so Power BI allows only one of them to be active.
 
 Delete any relationship Power BI creates on its own that is not in this table.
 
@@ -109,3 +110,13 @@ slicers applied.
 space). SQL Server treats trailing spaces as insignificant, so the export strips them and all
 three tools count the two as one product. Python's raw cleaning output still shows 4,903 distinct
 codes; the control totals use the stripped codes.
+
+## 7. When the report is built
+
+1. Clear every slicer, open the Data check page, and confirm that all nine checked rows show OK.
+2. Leave December 2011 out of any month-on-month comparison: it has only 9 days of data.
+3. Save the file as `powerbi/InsightOS.pbix`. GitHub refuses files over 100 MB.
+4. Take one screenshot per page and save them in `docs/powerbi/screenshots/` as `overview.png`,
+   `products-countries.png`, `customer-risk.png` and `data-check.png`.
+5. Update the places that still say it is not built: README (status, diagram, next steps),
+   `docs/module3-sql-powerbi.md`, `docs/roles/data-analyst.md`, `measures.md` and this file.

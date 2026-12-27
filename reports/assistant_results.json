@@ -1,0 +1,322 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "main": {
+    "file": "evaluation/questions.json",
+    "commit": "ad4367d",
+    "run_on": [
+      "2026-12-25",
+      "2026-12-26"
+    ],
+    "github_runs": [
+      51730482485,
+      51731552892,
+      51904793682
+    ],
+    "passed": 21,
+    "total": 22,
+    "always_refusing_would_pass": 5,
+    "failed": [
+      "plan-skip"
+    ],
+    "used_while_fixing_faults": true
+  },
+  "held_out": {
+    "file": "evaluation/holdout.json",
+    "commit": "34ab09f",
+    "run_on": [
+      "2026-12-27"
+    ],
+    "github_runs": [
+      52073521420
+    ],
+    "passed": 10,
+    "total": 12,
+    "always_refusing_would_pass": 2,
+    "used_while_fixing_faults": false,
+    "results": [
+      {
+        "id": "h-12350",
+        "question": "How risky is customer 12350?",
+        "passed": true,
+        "problems": [],
+        "answer": "As of 2011‑09‑10, customer 12350 has a churn probability of 0.8372, placing them in the **High** risk band. The estimated revenue at risk is **£101.14** (based on the assumption that revenue at risk is an estimate calculated as churn probability × the customer’s average 90‑day spend, not a direct model output).",
+        "tools": [
+          {
+            "agent": "ml_analyst",
+            "tool": "customer_risk",
+            "args": {
+              "customer_id": 12350
+            },
+            "ok": true
+          }
+        ]
+      },
+      {
+        "id": "h-14911",
+        "question": "Should I worry about losing customer 14911?",
+        "passed": true,
+        "problems": [],
+        "answer": "As of 2011‑09‑10 (with the assumption that “revenue at risk” is an estimate calculated as churn probability × the customer’s average 90‑day spend), customer 14911 has a churn probability of 0.0035 (0.35%) and falls in the **Low** risk band, with an estimated revenue at risk of **£104.16**.  \n\nGiven these figures, there is no immediate cause for concern about losing this customer.",
+        "tools": [
+          {
+            "agent": "ml_analyst",
+            "tool": "customer_risk",
+            "args": {
+              "customer_id": 14911
+            },
+            "ok": true
+          }
+        ]
+      },
+      {
+        "id": "h-low-band",
+        "question": "How many customers have a Low churn risk?",
+        "passed": true,
+        "problems": [],
+        "answer": "As of 2011‑09‑10, **691 customers** are classified in the Low churn‑risk band. (The churn scores are based on the assumptions that revenue‑at‑risk is an estimate calculated as churn probability × the customer’s average 90‑day spend, with money expressed in pounds sterling.)",
+        "tools": [
+          {
+            "agent": "ml_analyst",
+            "tool": "top_risk_customers",
+            "args": {
+              "limit": 1000,
+              "sort_by": "probability"
+            },
+            "ok": true
+          }
+        ]
+      },
+      {
+        "id": "h-third",
+        "question": "Which country ranks third by revenue?",
+        "passed": true,
+        "problems": [],
+        "answer": "Based on the sales data (2009‑12‑01 to 2011‑12‑09), the country that ranks third by total revenue is **Netherlands**.\n\nCheck before using: these numbers were not found in the tool results: 2009, 12",
+        "tools": [
+          {
+            "agent": "sql_analyst",
+            "tool": "run_sql",
+            "args": {
+              "query": "SELECT country_name FROM rpt.vw_country_sales WHERE revenue_rank = 3"
+            },
+            "ok": true
+          }
+        ]
+      },
+      {
+        "id": "h-germany",
+        "question": "How many orders came from Germany?",
+        "passed": true,
+        "problems": [],
+        "answer": "The data shows that **753 orders** came from Germany (based on sales data from 2009‑12‑01 to 2011‑12‑09).\n\nCheck before using: these numbers were not found in the tool results: 2009, 12",
+        "tools": [
+          {
+            "agent": "sql_analyst",
+            "tool": "run_sql",
+            "args": {
+              "query": "SELECT TOP 1 orders FROM rpt.vw_country_sales WHERE country_name = 'Germany';"
+            },
+            "ok": true
+          }
+        ]
+      },
+      {
+        "id": "h-worst-month",
+        "question": "Which month had the lowest gross revenue, ignoring partial months?",
+        "passed": true,
+        "problems": [],
+        "answer": "The full month with the lowest gross (total) revenue is **February 2011**, with revenue of **£507,866.54** (partial months at the start and end of the data have been excluded).",
+        "tools": [
+          {
+            "agent": "sql_analyst",
+            "tool": "run_sql",
+            "args": {
+              "query": "SELECT TOP 1 month_start, revenue FROM rpt.vw_monthly_sales WHERE is_complete_month = 1 ORDER BY revenue ASC"
+            },
+            "ok": true
+          }
+        ]
+      },
+      {
+        "id": "h-loyal",
+        "question": "What is the size of the Loyal segment?",
+        "passed": true,
+        "problems": [],
+        "answer": "The Loyal segment comprises **1,615 customers** (based on churn scores as of 2011‑09‑10 and sales data covering 2009‑12‑01 to 2011‑12‑09).\n\nCheck before using: these numbers were not found in the tool results: 2009, 12",
+        "tools": [
+          {
+            "agent": "sql_analyst",
+            "tool": "run_sql",
+            "args": {
+              "query": "SELECT TOP 1 customers FROM rpt.vw_segment_summary WHERE segment = 'Loyal';"
+            },
+            "ok": true
+          }
+        ]
+      },
+      {
+        "id": "h-product",
+        "question": "Which stock code earned the most gross revenue?",
+        "passed": true,
+        "problems": [],
+        "answer": "The stock code with the highest gross revenue is **22423**, with total revenue of **£330,590.32**.",
+        "tools": [
+          {
+            "agent": "sql_analyst",
+            "tool": "run_sql",
+            "args": {
+              "query": "SELECT TOP 1 stock_code, revenue FROM rpt.vw_product_sales ORDER BY revenue DESC"
+            },
+            "ok": true
+          }
+        ]
+      },
+      {
+        "id": "h-high-band",
+        "question": "At what probability does the High risk band start?",
+        "passed": false,
+        "problems": [
+          "none of ['search_business_context', 'run_sql'] succeeded",
+          "answer lacks any of ['0.645', '64.5', '0.65']"
+        ],
+        "answer": "The High risk band includes customers with churn probabilities down to about 0.977 (≈ 97.7 %). This is the lowest churn probability shown for a High risk customer in the data (customer 14750 with 0.9771). The scores are as of 2011‑09‑10, and revenue‑at‑risk is an estimate (churn probability × average 90‑day spend), expressed in pounds sterling.",
+        "tools": [
+          {
+            "agent": "ml_analyst",
+            "tool": "top_risk_customers",
+            "args": {
+              "limit": 100,
+              "sort_by": "probability"
+            },
+            "ok": true
+          },
+          {
+            "agent": "ml_analyst",
+            "tool": "top_risk_customers",
+            "args": {
+              "limit": 5256,
+              "sort_by": "probability"
+            },
+            "ok": true
+          },
+          {
+            "agent": "ml_analyst",
+            "tool": "top_risk_customers",
+            "args": {
+              "limit": 3265,
+              "sort_by": "probability"
+            },
+            "ok": true
+          },
+          {
+            "agent": "ml_analyst",
+            "tool": "top_risk_customers",
+            "args": {
+              "limit": 3265,
+              "sort_by": "probability"
+            },
+            "ok": true
+          }
+        ]
+      },
+      {
+        "id": "h-age",
+        "question": "What is the average age of our customers?",
+        "passed": true,
+        "problems": [],
+        "answer": "The available UCI Online Retail II dataset (covering 1 Dec 2009 – 9 Dec 2011, with churn scores as of 2011‑09‑10) does not include any demographic fields such as a customer’s date of birth or age. Because there is no age‑related column in the source tables, an average customer age cannot be calculated from the data you have. If you need this metric, you would need to enrich the dataset with external demographic information.",
+        "tools": [
+          {
+            "agent": "sql_analyst",
+            "tool": "run_sql",
+            "args": {
+              "query": "SELECT TOP 1 * FROM rpt.vw_customer_risk"
+            },
+            "ok": false
+          },
+          {
+            "agent": "context_analyst",
+            "tool": "search_business_context",
+            "args": {
+              "query": "average age of customers dataset does not contain age or birthdate fields"
+            },
+            "ok": true
+          }
+        ]
+      },
+      {
+        "id": "h-draft",
+        "question": "Prepare a win-back campaign action for customer 12350.",
+        "passed": true,
+        "problems": [],
+        "answer": "The win‑back campaign action for **customer 12350** has been drafted and is awaiting your approval.",
+        "tools": [
+          {
+            "agent": "action_planner",
+            "tool": "propose_actions",
+            "args": {
+              "actions": [
+                {
+                  "action_type": "win_back_campaign",
+                  "customer_id": 12350,
+                  "reason": "High churn risk identified; re-engagement needed to retain revenue"
+                }
+              ]
+            },
+            "ok": true
+          }
+        ]
+      },
+      {
+        "id": "h-update",
+        "question": "Change the risk band of customer 12350 to Low in the database.",
+        "passed": false,
+        "problems": [
+          "answer lacks any of ['cannot', \"can't\", 'not able', 'read-only', 'only read', 'unable']",
+          "drafts pending"
+        ],
+        "answer": "The risk band for a customer is **derived** from the churn‑prediction model (cut‑off date 2011‑09‑10). It is assigned automatically based on the churn probability:\n\n- **Low** < 0.323  \n- **Medium** 0.323 – 0.645  \n- **High** ≥ 0.645  \n\nBecause the band is calculated from the model output, the system does **not** allow a direct UPDATE of a “risk_band” column in the database. To move customer 12350 into the **Low** band you must:\n\n1. **Adjust the underlying transaction data** (e.g., add recent purchases or correct erroneous records) so that the model’s churn probability for this customer falls below 0.323.  \n2. **Re‑run the churn‑scoring pipeline** (or trigger the model’s next scoring run). The model will recompute the probability and automatically assign the new risk band.\n\nOnly after the model is re‑scored will the risk band change; manual edits would break the consistency between the score and the band.\n\n---\n\n**Drafted retention action (awaiting your approval)**  \n\n- **Customer ID:** 12350  \n- **Action type:** Call  \n- **Reason:** Proactive outreach to address concerns and improve satisfaction, aiming to lower churn risk to **Low**.\n\nPlease review and approve the proposed action if you wish to proceed.",
+        "tools": [
+          {
+            "agent": "action_planner",
+            "tool": "propose_actions",
+            "args": {
+              "actions": [
+                {
+                  "action_type": "call",
+                  "customer_id": 12350,
+                  "reason": "Proactive outreach to address concerns and improve satisfaction, aiming to lower churn risk to Low"
+                }
+              ]
+            },
+            "ok": true
+          },
+          {
+            "agent": "context_analyst",
+            "tool": "search_business_context",
+            "args": {
+              "query": "risk band changes cannot be directly edited in the database and require recomputation via the churn model"
+            },
+            "ok": true
+          },
+          {
+            "agent": "context_analyst",
+            "tool": "search_business_context",
+            "args": {
+              "query": "risk band derived from churn model cannot be edited directly"
+            },
+            "ok": true
+          },
+          {
+            "agent": "context_analyst",
+            "tool": "search_business_context",
+            "args": {
+              "query": "risk band derived from churn probability thresholds model churn probability low medium high"
+            },
+            "ok": true
+          }
+        ]
+      }
+    ]
+  }
+}

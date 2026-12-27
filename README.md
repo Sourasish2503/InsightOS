@@ -5,6 +5,9 @@ business earning from them? InsightOS answers that from two years of raw
 transactions: data cleaning, a churn model, customer segments, a revenue
 forecast, a SQL Server star schema, a prediction API and an AI assistant.
 
+**See it:** [try the churn model in your browser](https://portfolio-chi-brown-51.vercel.app/)
+or [read the case study](https://portfolio-chi-brown-51.vercel.app/insightos).
+
 **Reading for a role?** [Data analyst](docs/roles/data-analyst.md) ·
 [Data scientist](docs/roles/data-scientist.md) ·
 [Data engineer](docs/roles/data-engineer.md) ·
@@ -17,10 +20,10 @@ forecast, a SQL Server star schema, a prediction API and an AI assistant.
 | Data cleaning, churn features and labels | Built |
 | Churn model, RFM segments, revenue forecast, SHAP, MLflow | Built |
 | SQL Server star schema, views, data-quality checks | Built, tested in CI on SQL Server 2022 |
-| Power BI model spec and DAX measures | Written, not yet run in Power BI (no `.pbix` or screenshots yet) |
+| Power BI report | Next. The model spec and DAX measures are written, but not yet run in Power BI |
 | FastAPI service and Docker image | Built, smoke-tested in CI |
 | Drift monitoring (PSI, KS, alerts) | Built |
-| LangGraph assistant with a read-only SQL guard and human approval | Built; passed 21 of 22 evaluation questions with a real LLM ([details](docs/module6-assistant.md#evaluation)) |
+| LangGraph assistant with a read-only SQL guard and human approval | Built; passed 10 of 12 unseen test questions with a real LLM ([details](docs/module6-assistant.md#evaluation)) |
 
 ## How it fits together
 
@@ -37,7 +40,7 @@ flowchart LR
     B --> H[(SQL Server star schema)]
     D --> H
     E --> H
-    H -.-> I[Power BI: spec written]
+    H -.->|next| I[Power BI report]
     H --> K[LangGraph assistant]
     D --> K
 ```
@@ -92,10 +95,10 @@ last year" had a mean error (MAPE) of 10.1%. It beat a growth-adjusted version
 `recency_days` (PSI 0.317), mostly because long-quiet customers pile up as the
 history grows. See [drift monitoring](docs/module5-drift.md).
 
-**Assistant.** With `openai/gpt-oss-120b`, 21 of 22 evaluation questions passed
-(refusing everything would pass 5). The checks look for expected words, tool use and
-drafts, and the same questions were used while fixing faults, so this is not a score
-on unseen questions.
+**Assistant.** With `openai/gpt-oss-120b`, 10 of 12 held-out questions passed
+(refusing everything would pass 2). On the 22 questions also used while fixing faults,
+21 passed. The checks look for expected words, tool use and drafts, so a pass is not
+proof of a good answer. [What the failures were](docs/module6-assistant.md#evaluation).
 
 **SQL.** 13 control totals, including row counts and revenue, match between
 Python and SQL Server.
@@ -137,6 +140,17 @@ docker build -t insightos-api .
 docker run --rm -p 8000:8000 insightos-api
 ```
 
+**Assistant** (after training)
+
+```bash
+pip install -r requirements-assistant.txt
+# copy .env.example to .env and add a free Groq key
+python -m insightos.assistant.cli "Which customers are most likely to churn?"
+```
+
+Questions about sales also need the SQL Server database below and `INSIGHTOS_SQL_CONN`
+in `.env`.
+
 **SQL Server**
 
 ```bash
@@ -165,15 +179,24 @@ top of that file.
 - A churn score says who is likely to leave, not which action will keep them.
 - Sales later reversed by a cancellation still count in the churn features.
 - 22.8% of raw rows have no Customer ID, so customer models cannot use them.
-- The API has no authentication or rate limits, and it is not deployed.
+- The API has no authentication or rate limits. Neither it nor the assistant is
+  deployed; the browser demo runs a copy of the churn model only.
 
 ## What I would do next
 
+- Build the Power BI report and check its totals against SQL Server.
 - Remove orders that were cancelled soon after from the churn features.
 - Limit features to a fixed look-back window, so they stop growing over time.
 - Test on more than one time window as more data arrives.
 - Run a controlled trial to see whether contacting high-risk customers keeps them.
 - Add authentication and deploy the API.
+
+## Data
+
+Chen, D. (2012), *Online Retail II*, UCI Machine Learning Repository,
+[doi.org/10.24432/C5CG6D](https://doi.org/10.24432/C5CG6D), CC BY 4.0. The raw file is
+downloaded by a script and is not stored here. Customer numbers are the anonymous
+IDs from that dataset.
 
 ## How this was built
 

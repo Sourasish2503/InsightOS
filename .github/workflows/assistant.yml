@@ -19,6 +19,11 @@ on:
       only:
         description: "Question ids to run, separated by spaces (empty: all)"
         default: ""
+      questions:
+        description: "Which questions: the main set, or the held-out set never used for tuning"
+        type: choice
+        options: [questions, holdout]
+        default: questions
 
 permissions:
   contents: read
@@ -39,6 +44,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch'
         env:
           ONLY: ${{ inputs.only }}
+          QUESTIONS: ${{ inputs.questions }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
         run: |
           if [ -z "$GROQ_API_KEY" ]; then
@@ -47,8 +53,12 @@ jobs:
           fi
           set -o pipefail
           read -ra ids <<< "$ONLY"
-          python -m insightos.assistant.evaluate --only "${ids[@]}" | tee eval.txt
+          python -m insightos.assistant.evaluate --questions "evaluation/$QUESTIONS.json" --only "${ids[@]}" | tee eval.txt
           { echo "## Assistant evaluation"; echo '```'; grep -E "^(PASS|FAIL|Daily)|passed" eval.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Print the answers
+        if: always() && github.event_name == 'workflow_dispatch'
+        run: cat reports/assistant_eval.json || true
 
       - uses: actions/upload-artifact@v4
         if: always()
