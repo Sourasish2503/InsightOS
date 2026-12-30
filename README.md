@@ -23,7 +23,7 @@ or [read the case study](https://portfolio-chi-brown-51.vercel.app/insightos).
 | Power BI report | Next. The model spec and DAX measures are written, but not yet run in Power BI |
 | FastAPI service and Docker image | Built, smoke-tested in CI |
 | Drift monitoring (PSI, KS, alerts) | Built |
-| LangGraph assistant with a read-only SQL guard and human approval | Built; passed 10 of 12 unseen test questions with a real LLM ([details](docs/module6-assistant.md#evaluation)) |
+| LangGraph assistant with a read-only SQL guard and human approval | Built; passed 11 of 12 unseen test questions with a real LLM ([details](docs/module6-assistant.md#evaluation)) |
 
 ## How it fits together
 
@@ -95,10 +95,11 @@ last year" had a mean error (MAPE) of 10.1%. It beat a growth-adjusted version
 `recency_days` (PSI 0.317), mostly because long-quiet customers pile up as the
 history grows. See [drift monitoring](docs/module5-drift.md).
 
-**Assistant.** With `openai/gpt-oss-120b`, 10 of 12 held-out questions passed
-(refusing everything would pass 2). On the 22 questions also used while fixing faults,
-21 passed. The checks look for expected words, tool use and drafts, so a pass is not
-proof of a good answer. [What the failures were](docs/module6-assistant.md#evaluation).
+**Assistant.** With `openai/gpt-oss-120b`, 11 of 12 new unseen questions
+passed (refusing everything would pass 2), after 10 of 12 on an earlier version. On the 22
+questions also used while fixing faults, 21 passed. Both current failures are the same open
+fault: it can give the size of a risk band when asked for a segment. The checks look for
+expected words, tool use and drafts, so a pass is not proof of a good answer. [Details](docs/module6-assistant.md#evaluation).
 
 **SQL.** 13 control totals, including row counts and revenue, match between
 Python and SQL Server.

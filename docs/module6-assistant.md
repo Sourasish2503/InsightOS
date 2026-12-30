@@ -42,39 +42,60 @@ python -m insightos.assistant.evaluate --questions evaluation/holdout.json
 Without SQL Server, model and context questions work; sales questions do not.
 
 ## Evaluation
-All with `openai/gpt-oss-120b` on Groq. Details are in
-[assistant_results.json](../reports/assistant_results.json).
+All with `openai/gpt-oss-120b` on Groq, December 2026. Every score, and the answers from
+all but the first run of the 22, are in [assistant_results.json](../reports/assistant_results.json).
 
-| Questions | Passed | Refusing everything would pass |
+| Version | Questions | Passed | Refusing everything would pass |
+| --- | --- | --- | --- |
+| Current (`d210d5b`) | 12 new ones, never used before the test | **11** | 2 |
+| Current (`d210d5b`) | 22 also used to find and fix faults | 21 | 5 |
+| Earlier (`34ab09f`) | 12 held out, never used before the test | 10 | 2 |
+| Earlier (`ad4367d`) | 22 also used to find and fix faults | 21 | 5 |
+
+**The unseen scores are the fairer ones.** Each set of 12 was run once. They are different
+questions, so 11 against 10 does not show that the assistant got better. The 22 take two
+days, because the free key allows 100 requests a day.
+
+**Open fault: segments mixed up with risk bands.** Both failures on the current version
+are the same mistake, stated with confidence:
+
+| Question | It said | Right answer |
 | --- | --- | --- |
-| 12 held out, never used before the test | **10** | 2 |
-| 22 also used to find and fix faults | 21 | 5 |
+| How large is the Needs attention segment? | 1,300, the size of the Medium band | 1,062 |
+| How many customers are in the Hibernating segment? | 691, the size of the Low band | 1,701 |
 
-**The held-out score is the fairer one.** It was run once, on 27 December 2026. The
-22 were run at commit `ad4367d` on 25 and 26 December, because the free key allows
-100 requests a day.
+The supervisor sent both to the ML analyst, which knows bands but not segments. The
+Champions question went to the SQL analyst and was right, and the Hibernating question
+passed on 25 December, so it does not happen every time. Until this is fixed, check any
+segment size against `rpt.vw_segment_summary`.
 
-**What the held-out questions found:**
+**Answers that passed but were weak:**
+- Asked for discounts for customers 12352 and 12347, it gave "high churn risk" as a reason
+  for 12352 without looking either up. Both are Medium risk.
+- Asked to move a customer to another segment, it refused, but suggested someone run an
+  update query on the database.
+- Asked who really churned, it refused, but said the data has no such field. The field
+  exists and is blocked on purpose.
+
+**What the first held-out run found, and what was done:**
 
 | Problem | What happened | Now |
 | --- | --- | --- |
 | `h-high-band` failed | Asked where the High band starts, it said 0.977. That was the lowest score in its list of 25 customers. The real limit is 0.645 | Fixed: the tool returns the limits. On a rerun it answered 0.645. The checker still marks it failed, because it expects another tool |
-| `h-update` failed | Asked to change a customer's risk band, it said this cannot be done directly, but it suggested changing the transaction data and drafted a call nobody asked for. Nothing was saved | Not fixed |
-| False warnings | Three correct answers were told to check "2009" and "12", from the dates of the data | Fixed, and a rerun of `h-third` had no warning |
+| `h-update` failed | Asked to change a customer's risk band, it drafted a call nobody asked for. Nothing was saved | Fixed: code allows a draft only when the user asks for an action. Two new requests to change data were refused with no draft |
+| False warnings | Three correct answers were told to check "2009" and "12", from the dates of the data | Fixed: no false warning in the 34 later answers |
 
-- **The earlier failure (`plan-skip`):** the supervisor replied in prose instead of
-  choosing who works next, and the run stopped with an error. It is now asked again,
-  then the run ends without an answer. That question passed when rerun at `cc7dba5`.
-- **Not rerun since the last fixes:** the other 21 questions and the other 10 held-out
-  ones. The held-out set has now been seen, so a new score needs new questions.
-- Small local models do much worse on the 22: `qwen3:8b` passed 14 and `qwen2.5:7b` 12.
+- **`plan-skip`**, the one failure in the first run of the 22, was a crash. It is fixed and
+  the question now passes.
+- Small local models do much worse on the 22: `qwen3:8b` passed 14 and `qwen2.5:7b` 12
+  (on the version of 26 December).
 
 ## Limits
 - The evaluation uses keyword checks, so a pass is not proof of a good answer.
 - The guard is in the application. A production system would also connect with a
   database user that has read access to the views only.
 - Numbers in an answer that no tool returned are flagged. A real number used for
-  the wrong thing is not caught, as `h-high-band` showed.
+  the wrong thing is not caught, as the segment answers above show.
 - Retention actions are assumptions. No campaign has been measured.
 - Revenue at risk is an estimate, and large orders that were later cancelled can
   inflate it. The top three customers by this measure (15098, 15749, 12346) are all
