@@ -11,7 +11,7 @@ customers are going quiet?
 | Data modelling: star schema | [sql/04_core_tables.sql](../../sql/04_core_tables.sql) |
 | Data cleaning with counts that add up | [Module 1](../module1-data-and-features.md) |
 | Data-quality checks and reconciliation | [Module 3](../module3-sql-powerbi.md) |
-| Power BI model design and DAX (written, not yet run in Power BI) | [spec](../powerbi/model-spec.md), [measures](../powerbi/measures.md) |
+| Power BI report, model design and DAX | [report](../../powerbi/InsightOS.pbix), [spec](../powerbi/model-spec.md), [measures](../powerbi/measures.md) |
 
 ## Findings
 

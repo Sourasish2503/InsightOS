@@ -4,7 +4,12 @@ A SQL Server star schema loaded from the Python outputs, with data-quality check
 that fail the load if Python and SQL disagree, plus the Power BI model and DAX.
 
 **Tested:** every SQL script, on SQL Server 2022 in GitHub Actions, twice per run.
-**Next:** the Power BI report, built by hand in Power BI Desktop. The DAX has not been run yet.
+**Power BI:** the [report](../powerbi/InsightOS.pbix) was built by hand in Power BI Desktop;
+its Data check page shows nine totals matching SQL Server.
+
+**Known issue:** on SQL Server 2025 on Windows, the bulk load failed with error 7301. Changing
+`'\r\n'` to `'\n'` in `sql/03_load_staging.sql` fixed it locally. The script in this repo is
+unchanged, because that edit is not suitable for Linux.
 
 ## Run it
 

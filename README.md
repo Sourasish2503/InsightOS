@@ -20,10 +20,31 @@ or [read the case study](https://portfolio-chi-brown-51.vercel.app/insightos).
 | Data cleaning, churn features and labels | Built |
 | Churn model, RFM segments, revenue forecast, SHAP, MLflow | Built |
 | SQL Server star schema, views, data-quality checks | Built, tested in CI on SQL Server 2022 |
-| Power BI report | Next. The model spec and DAX measures are written, but not yet run in Power BI |
+| Power BI report | Built in Power BI Desktop, 4 pages; nine totals match SQL Server |
 | FastAPI service and Docker image | Built, smoke-tested in CI |
 | Drift monitoring (PSI, KS, alerts) | Built |
 | LangGraph assistant with a read-only SQL guard and human approval | Built; passed 10 of 12 unseen test questions with a real LLM ([details](docs/module6-assistant.md#evaluation)) |
+
+## Power BI report
+
+Four pages on the SQL Server star schema. Download [InsightOS.pbix](powerbi/InsightOS.pbix)
+to open it in Power BI Desktop.
+
+**Sales overview:** revenue, orders, customers and year-on-year growth.
+
+![Sales overview page](docs/powerbi/screenshots/overview.png)
+
+**Products and countries:** top products, cancellations and the largest markets outside the UK.
+
+![Products and countries page](docs/powerbi/screenshots/products-countries.png)
+
+**Customer risk:** risk bands by segment, and the customers most likely to stop buying.
+
+![Customer risk page](docs/powerbi/screenshots/customer-risk.png)
+
+**Data check:** nine totals compared between SQL Server and Power BI.
+
+![Data check page](docs/powerbi/screenshots/data-check.png)
 
 ## How it fits together
 
@@ -40,7 +61,7 @@ flowchart LR
     B --> H[(SQL Server star schema)]
     D --> H
     E --> H
-    H -.->|next| I[Power BI report]
+    H --> I[Power BI report]
     H --> K[LangGraph assistant]
     D --> K
 ```
@@ -184,7 +205,6 @@ top of that file.
 
 ## What I would do next
 
-- Build the Power BI report and check its totals against SQL Server.
 - Remove orders that were cancelled soon after from the churn features.
 - Limit features to a fixed look-back window, so they stop growing over time.
 - Test on more than one time window as more data arrives.

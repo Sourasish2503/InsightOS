@@ -3,8 +3,8 @@
 How to build the InsightOS report in Power BI Desktop on top of the SQL Server
 database from `sql/run_all.sql`. The measures are in [measures.md](measures.md).
 
-The `.pbix` file is built by hand in Power BI Desktop. Nothing here has been
-run in Power BI yet. The SQL side is tested on SQL Server 2022 in GitHub Actions
+The report is built by hand in Power BI Desktop and saved as
+[powerbi/InsightOS.pbix](../../powerbi/InsightOS.pbix). The SQL side is tested on SQL Server 2022 in GitHub Actions
 (`.github/workflows/sql-server.yml`): every row count and total below comes from that run.
 
 ## 1. Load the database first
@@ -111,12 +111,10 @@ space). SQL Server treats trailing spaces as insignificant, so the export strips
 three tools count the two as one product. Python's raw cleaning output still shows 4,903 distinct
 codes; the control totals use the stripped codes.
 
-## 7. When the report is built
+## 7. After changing the report
 
 1. Clear every slicer, open the Data check page, and confirm that all nine checked rows show OK.
 2. Leave December 2011 out of any month-on-month comparison: it has only 9 days of data.
 3. Save the file as `powerbi/InsightOS.pbix`. GitHub refuses files over 100 MB.
 4. Take one screenshot per page and save them in `docs/powerbi/screenshots/` as `overview.png`,
    `products-countries.png`, `customer-risk.png` and `data-check.png`.
-5. Update the places that still say it is not built: README (status, diagram, next steps),
-   `docs/module3-sql-powerbi.md`, `docs/roles/data-analyst.md`, `measures.md` and this file.

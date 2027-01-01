@@ -2,8 +2,8 @@
 
 Put every measure in the `_Measures` table. Folder names are in brackets.
 Table and column names follow [model-spec.md](model-spec.md).
-These measures have not been run in Power BI yet; check them against the targets in
-section 6 of the spec before you trust any visual.
+These measures are used in [the report](../../powerbi/InsightOS.pbix). After any change, check
+them against the targets in section 6 of the spec.
 
 ## Base measures [1 Sales]
 
@@ -68,8 +68,8 @@ CALCULATE (
 ```dax
 Product Revenue Rank =
 IF (
-    HASONEVALUE ( Product[product_key] ),
-    RANKX ( ALL ( Product ), [Revenue], , DESC, DENSE )
+    HASONEVALUE ( 'Product'[product_key] ),
+    RANKX ( ALL ( 'Product' ), [Revenue], , DESC, DENSE )
 )
 
 Country Revenue Rank =
@@ -79,10 +79,10 @@ IF (
 )
 
 Top 10 Products Revenue =
-CALCULATE ( [Revenue], TOPN ( 10, ALL ( Product ), [Revenue], DESC ) )
+CALCULATE ( [Revenue], TOPN ( 10, ALL ( 'Product' ), [Revenue], DESC ) )
 
 Top 10 Products Share % =
-DIVIDE ( [Top 10 Products Revenue], CALCULATE ( [Revenue], ALL ( Product ) ) )
+DIVIDE ( [Top 10 Products Revenue], CALCULATE ( [Revenue], ALL ( 'Product' ) ) )
 ```
 
 ## Churn risk [4 Risk]
