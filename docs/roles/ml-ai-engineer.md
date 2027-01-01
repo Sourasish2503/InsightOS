@@ -12,7 +12,7 @@ software can rely on?
 | Drift monitoring with alerts | [Module 5](../module5-drift.md) |
 | Experiment tracking with MLflow | [churn.py](../../src/insightos/models/churn.py) |
 | Multi-agent assistant (LangGraph) with a SQL guard and human approval | [Module 6](../module6-assistant.md), [graph.py](../../src/insightos/assistant/graph.py) |
-| LLM evaluation: 10 of 12 unseen questions passed, 21 of 22 used while fixing faults | [evaluate.py](../../src/insightos/assistant/evaluate.py), [results and caveats](../module6-assistant.md#evaluation) |
+| LLM evaluation: 11 of 12 unseen questions passed, 21 of 22 used while fixing faults | [evaluate.py](../../src/insightos/assistant/evaluate.py), [results and caveats](../module6-assistant.md#evaluation) |
 
 ## Engineering choices
 

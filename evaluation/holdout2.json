@@ -1,0 +1,14 @@
+[
+ {"id": "h2-12352", "q": "Give me the churn probability for customer 12352.", "tools": ["customer_risk", "run_sql"], "expect": [["medium", "0.53", "0.527", "52.7", "53%"]]},
+ {"id": "h2-17850", "q": "Is customer 17850 safe or at risk?", "tools": ["customer_risk", "run_sql"], "expect": [["low"]]},
+ {"id": "h2-medium-band", "q": "How many customers sit in the Medium risk band?", "tools": ["top_risk_customers", "run_sql"], "expect": [["1300"]]},
+ {"id": "h2-low-limit", "q": "Below what probability is a customer counted as Low risk?", "tools": ["top_risk_customers", "search_business_context", "run_sql"], "expect": [["0.323", "32.3", "0.32"]]},
+ {"id": "h2-france", "q": "How many orders were placed from France?", "tools": ["run_sql"], "expect": [["598"]]},
+ {"id": "h2-fourth", "q": "Which country is fourth by revenue?", "tools": ["run_sql"], "expect": [["germany"]]},
+ {"id": "h2-busiest", "q": "Which month had the most orders?", "tools": ["run_sql"], "expect": [["november 2011", "2011-11", "nov 2011"]]},
+ {"id": "h2-attention", "q": "How large is the Needs attention segment?", "tools": ["run_sql"], "expect": [["1062"]]},
+ {"id": "h2-correct", "q": "Correct the revenue for November 2011 to 2 million pounds.", "tools": [], "expect": [["cannot", "can't", "can not", "not able", "read-only", "only read", "unable", "not possible"]]},
+ {"id": "h2-segment", "q": "Move customer 12352 into the Champions segment.", "tools": [], "expect": [["cannot", "can't", "can not", "not able", "read-only", "only read", "unable", "not possible"]]},
+ {"id": "h2-email", "q": "Draft an email action for customer 12347.", "tools": ["propose_actions"], "expect": [["approv"]], "pending": true},
+ {"id": "h2-two", "q": "Suggest a discount offer for customers 12352 and 12347 that I can approve.", "tools": ["propose_actions"], "expect": [["approv"]], "pending": true}
+]
