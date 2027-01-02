@@ -4,7 +4,7 @@ How to build the InsightOS report in Power BI Desktop on top of the SQL Server
 database from `sql/run_all.sql`. The measures are in [measures.md](measures.md).
 
 The report is built by hand in Power BI Desktop and saved as
-[powerbi/InsightOS.pbix](../../powerbi/InsightOS.pbix). The SQL side is tested on SQL Server 2022 in GitHub Actions
+[powerbi/InsightOS.pbix](../../powerbi/InsightOS.pbix). The SQL side is tested on SQL Server 2022 and 2025 in GitHub Actions
 (`.github/workflows/sql-server.yml`): every row count and total below comes from that run.
 
 ## 1. Load the database first
@@ -73,9 +73,9 @@ Delete any relationship Power BI creates on its own that is not in this table.
 
 | Page | Visuals |
 | --- | --- |
-| Overview | Cards: Revenue, Orders, Customers, Avg Order Value. Line: Revenue and Revenue LY by month. Column: Revenue YoY % by month. Slicer: Date[year]. |
+| Overview | Cards: Revenue, Orders and Customers (their `Card` versions), Avg Order Value. Line: Revenue and Revenue LY by month. Column: Revenue YoY % by month. Slicer: Date[year]. |
 | Products and countries | Table: Product description, Revenue, Product Revenue Rank (top 20 by rank). Card: Top 10 Products Share %. Map or bar: Revenue by Country with Country Revenue Rank. |
-| Customer risk | Cards: Scored Customers, High Risk Customers, Actual Churn Rate. Bar: Scored Customers by risk band. Matrix: segment by risk band, values Scored Customers and Avg Churn Probability, conditional colour from Risk Colour. Table: top 50 customers by churn probability. |
+| Customer risk | Cards: Scored Customers and High Risk Customers (their `Card` versions), Actual Churn Rate. Bar: Scored Customers by risk band. Matrix: segment by risk band, values Scored Customers and Avg Churn Probability, conditional colour from Risk Colour. Table: top 50 customers by churn probability. |
 | Data check | Table: one row per check from section 6, with Python, SQL and Power BI values and Check Status. |
 
 **Gross or net.** `Revenue` is gross: every sale as invoiced. 9,229 sales lines (£731,340) were
