@@ -19,7 +19,7 @@ or [read the case study](https://portfolio-chi-brown-51.vercel.app/insightos).
 | --- | --- |
 | Data cleaning, churn features and labels | Built |
 | Churn model, RFM segments, revenue forecast, SHAP, MLflow | Built |
-| SQL Server star schema, views, data-quality checks | Built, tested in CI on SQL Server 2022 |
+| SQL Server star schema, views, data-quality checks | Built, tested in CI on SQL Server 2022 and 2025 |
 | Power BI report | Built in Power BI Desktop, 4 pages; nine totals match SQL Server |
 | FastAPI service and Docker image | Built, smoke-tested in CI |
 | Drift monitoring (PSI, KS, alerts) | Built |
@@ -72,7 +72,7 @@ flowchart LR
 | --- | --- |
 | Data and features | Python, pandas, Parquet |
 | Models | scikit-learn, statsmodels, SHAP, MLflow |
-| Warehouse | SQL Server 2022, T-SQL |
+| Warehouse | SQL Server 2022 and 2025, T-SQL |
 | Service | FastAPI, Pydantic, Docker |
 | Assistant | LangGraph, Groq (`openai/gpt-oss-120b`), sqlglot |
 | Monitoring | PSI and KS statistics, written from scratch |

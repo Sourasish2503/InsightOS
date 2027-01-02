@@ -3,13 +3,13 @@
 A SQL Server star schema loaded from the Python outputs, with data-quality checks
 that fail the load if Python and SQL disagree, plus the Power BI model and DAX.
 
-**Tested:** every SQL script, on SQL Server 2022 in GitHub Actions, twice per run.
+**Tested:** every SQL script, on SQL Server 2022 and 2025 (Linux) in GitHub Actions, twice per run on each.
 **Power BI:** the [report](../powerbi/InsightOS.pbix) was built by hand in Power BI Desktop;
 its Data check page shows nine totals matching SQL Server.
 
-**Known issue:** on SQL Server 2025 on Windows, the bulk load failed with error 7301. Changing
-`'\r\n'` to `'\n'` in `sql/03_load_staging.sql` fixed it locally. The script in this repo is
-unchanged, because that edit is not suitable for Linux.
+**Fixed:** on SQL Server 2025 on Windows, the bulk load failed with error 7301 when the row
+terminator was `'\r\n'`. `sql/03_load_staging.sql` now gives it as bytes, `'0x0d000a00'`. On
+Windows that setting has been tested on 1,000 rows of `sales.csv`, not yet on the full load.
 
 ## Run it
 
@@ -29,7 +29,7 @@ On Windows with SQL Server and SSMS, see [powerbi/model-spec.md](powerbi/model-s
 | `sql/06_views.sql` | `rpt` views for Power BI and the assistant |
 | `sql/07_procedures.sql` | Load procedures, retention-action trigger, data-quality procedure |
 | `sql/08_run_load.sql`, `sql/run_all.sql` | Run everything in order |
-| `scripts/sql_server_check.sh` | Builds in a SQL Server 2022 container, runs twice, tests the trigger |
+| `scripts/sql_server_check.sh` | Builds in a SQL Server container (2022, or 2025 with `MSSQL_VERSION=2025`), runs twice, tests the trigger |
 | `.github/workflows/sql-server.yml` | Rebuilds from the UCI file, then runs the script above |
 | `docs/powerbi/` | Model spec, relationships, DAX measures, reconciliation targets |
 
@@ -78,7 +78,8 @@ stg (text, reloaded each run)  ->  core (star schema)  ->  rpt (views)  ->  Powe
 | 170 pairs of stock codes differ only by case (`15056BL`, `15056bl`) | SQL and Power BI compare text without case: 4,903 products would become 4,732, and a Power BI relationship on stock code would fail | Case-sensitive collation on stock code; every relationship uses integer keys |
 | `47503J` and `47503J ` (trailing space) | SQL Server ignores trailing spaces, so the unique key would reject one | Export strips trailing spaces; all three tools count 4,902 products |
 | `codepage = '65001'` (UTF-8) is Windows-only | Load fails on Linux, or 78 accented descriptions garble on Windows without it | UTF-16 files with `datafiletype = 'widechar'`, which work on both |
-| Default row terminator means CRLF on Windows, LF on Linux | A hidden carriage return on the last column: every prediction row failed conversion, and country names would have loaded with it silently | CRLF files and an explicit `rowterminator = '\r\n'`; the load now refuses text containing stray CR or LF |
+| Default row terminator means CRLF on Windows, LF on Linux | A hidden carriage return on the last column: every prediction row failed conversion, and country names would have loaded with it silently | CRLF files and an explicit row terminator; the load now refuses text containing stray CR or LF |
+| `rowterminator = '\r\n'` fails on SQL Server 2025 on Windows | Error 7301, and nothing loads | The same CRLF written as UTF-16 bytes, `'0x0d000a00'`; CI now tests 2022 and 2025 |
 | `sqlcmd` starts with `QUOTED_IDENTIFIER OFF` | Indexes on computed columns and filtered indexes are refused | `set quoted_identifier on` at the start of the scripts |
 | Dec 2011 has only 9 days of data | The view showed year-on-year growth of −20.8% | Growth left blank for incomplete months; Power BI's `Revenue LY` compares the same days |
 | Some orders were cancelled minutes after being placed | 80,995 paper craft birdies ranked #4 on revenue, with £0 net | Gross and net revenue side by side; net rank puts it at #4,882 |

@@ -205,6 +205,23 @@ For the data check page: a table visual with `SQL Control Totals[metric]`, `SQL 
 `sales_countries`, `prediction_actual_churned`, `segment_rows`) show "not checked in Power BI"
 on purpose; SQL already checks them against Python.
 
+## Card labels
+
+Text versions of five measures, so the cards always show British number formatting, whatever
+the computer's regional settings. Use them only on cards: text cannot be summed or charted.
+
+```dax
+Revenue Card = "£" & FORMAT ( [Revenue], "#,0", "en-GB" )
+
+Orders Card = FORMAT ( [Orders], "#,0", "en-GB" )
+
+Customers Card = FORMAT ( [Customers], "#,0", "en-GB" )
+
+Scored Card = FORMAT ( [Scored Customers], "#,0", "en-GB" )
+
+High Risk Card = FORMAT ( [High Risk Customers], "#,0", "en-GB" )
+```
+
 ## Which taught functions appear where
 
 | Function | Measures |

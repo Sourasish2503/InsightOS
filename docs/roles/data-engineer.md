@@ -9,7 +9,7 @@ every total can be trusted, and loaded again without breaking anything?
 | --- | --- |
 | Data contract and row accounting | [Data contract](../data-contract.md) |
 | Staging, star schema, load procedures | [sql/](../../sql), [Module 3](../module3-sql-powerbi.md) |
-| Automated build and checks on SQL Server 2022 | [sql-server.yml](../../.github/workflows/sql-server.yml) |
+| Automated build and checks on SQL Server 2022 and 2025 | [sql-server.yml](../../.github/workflows/sql-server.yml) |
 | Containerised service | [Dockerfile](../../Dockerfile), [Module 4](../module4-api.md) |
 
 ## What it does

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Build the InsightOS database in a SQL Server 2022 container and check it.
+# Build the InsightOS database in a SQL Server container and check it.
+# The version is 2022 unless MSSQL_VERSION says otherwise (MSSQL_VERSION=2025).
 #
 # Needs: Docker, and data/export/ filled by `python -m insightos.export_sql`.
 # Used by .github/workflows/sql-server.yml; also works in a Codespace or on
@@ -16,9 +17,11 @@ set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 CONTAINER="insightos-mssql"
-IMAGE="mcr.microsoft.com/mssql/server:2022-latest"
+MSSQL_VERSION="${MSSQL_VERSION:-2022}"
+IMAGE="mcr.microsoft.com/mssql/server:${MSSQL_VERSION}-latest"
 DB="InsightOS"
 OUT_DIR="${REPO_DIR}/reports/sql_check"
+if [[ "${MSSQL_VERSION}" != "2022" ]]; then OUT_DIR="${OUT_DIR}_${MSSQL_VERSION}"; fi
 mkdir -p "${OUT_DIR}"
 
 if [[ ! -f "${REPO_DIR}/data/export/sales.csv" ]]; then
@@ -58,6 +61,8 @@ for i in $(seq 1 60); do
   if [[ $i -eq 60 ]]; then docker logs "${CONTAINER}" | tail -40; echo "sql server did not start" >&2; exit 1; fi
   sleep 2
 done
+
+sql -h -1 -Q "set nocount on; select @@version" | head -1
 
 run_all() {  # $1 = label
   echo "== run_all.sql (${1})"
