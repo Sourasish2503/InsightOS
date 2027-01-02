@@ -8,8 +8,8 @@ that fail the load if Python and SQL disagree, plus the Power BI model and DAX.
 its Data check page shows nine totals matching SQL Server.
 
 **Fixed:** on SQL Server 2025 on Windows, the bulk load failed with error 7301 when the row
-terminator was `'\r\n'`. `sql/03_load_staging.sql` now gives it as bytes, `'0x0d000a00'`. On
-Windows that setting has been tested on 1,000 rows of `sales.csv`, not yet on the full load.
+terminator was `'\r\n'`. `sql/03_load_staging.sql` now gives it as bytes, `'0x0d000a00'`. With
+it, all five files loaded in full on SQL Server 2025 on Windows and the totals matched (2 January 2027).
 
 ## Run it
 
