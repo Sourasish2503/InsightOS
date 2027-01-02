@@ -1,5 +1,7 @@
 import csv
+import re
 from decimal import Decimal
+from pathlib import Path
 
 import pandas as pd
 
@@ -90,3 +92,7 @@ def test_files_are_utf16_with_crlf_for_bulk_insert(tmp_path):
     text = raw.decode("utf-16")
     # every line ends with crlf, matching rowterminator in sql/03_load_staging.sql
     assert "\r\n" in text and text.count("\n") == text.count("\r\n")
+    # the load script spells that line ending as bytes, in all five loads
+    script = (Path(__file__).parents[1] / "sql" / "03_load_staging.sql").read_text(encoding="utf-8")
+    terminators = re.findall(r"rowterminator = '0x(\w+)', tablock", script)
+    assert [bytes.fromhex(t) for t in terminators] == ["\r\n".encode("utf-16-le")] * 5
